@@ -90,28 +90,11 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 		try {
 			//-- 0. Start logger
 			nodeConfig.bootConfig().logConfigOpt().ifPresent(AutoCloseableNode::initLog);
-
-			//During boot there are no initializers, aspects, or definitions
-			//Creates and register all components (and aspects and Proxies).
-			//all components can be parameterized
-			ComponentSpaceLoader.startLoading(componentSpaceWritable, nodeConfig.bootConfig().aspectPlugin())
-					//-- 1.a - BootStrap : create native components : ResourceManager, ParamManager, LocaleManager
-					.loadBootComponents(nodeConfig.bootConfig().coreComponentConfigs())
-					//-- 1.b - other components
-					.loadAllComponentsAndAspects(nodeConfig.moduleConfigs())
-					.endLoading();
-			//---- Print components
-			Logo.printCredits(System.out);
-			if (nodeConfig.bootConfig().isVerbose()) {
-				nodeConfig.print(System.out);
-			}
-			//--2 Loads all definitions
-			//-----a Loads all definitions provided by DefinitionProvider
-			//-----b Loads all definitions provided by components
-			DefinitionSpaceLoader.startLoading(definitionSpaceWritable, componentSpaceWritable)
-					.loadDefinitions(nodeConfig.moduleConfigs())
-					.loadDefinitionsFromComponents()
-					.endLoading();
+			//-- 1. Loads all components
+			loadComponents();
+			printComponents();
+			//-- 2. Loads all definitions
+			loadDefinitions();
 
 			//--3. init (Init all Initializers and starts activeable components)
 			//-----3.a Starts activeable components
@@ -134,6 +117,34 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 			close();
 			throw new IllegalStateException("an error occurred when starting", e);
 		}
+	}
+
+	private void loadComponents() {
+		//During boot there are no initializers, aspects, or definitions
+		//Creates and register all components (and aspects and Proxies).
+		//all components can be parameterized
+		ComponentSpaceLoader.startLoading(componentSpaceWritable, nodeConfig.bootConfig().aspectPlugin())
+				//-- 1.a - BootStrap : create native components : ResourceManager, ParamManager, LocaleManager
+				.loadBootComponents(nodeConfig.bootConfig().coreComponentConfigs())
+				//-- 1.b - other components
+				.loadAllComponentsAndAspects(nodeConfig.moduleConfigs())
+				.endLoading();
+	}
+
+	private void printComponents() {
+		Logo.printCredits(System.out);
+		if (nodeConfig.bootConfig().isVerbose()) {
+			nodeConfig.print(System.out);
+		}
+	}
+
+	private void loadDefinitions() {
+		//-----a Loads all definitions provided by DefinitionProvider
+		//-----b Loads all definitions provided by components
+		DefinitionSpaceLoader.startLoading(definitionSpaceWritable, componentSpaceWritable)
+				.loadDefinitions(nodeConfig.moduleConfigs())
+				.loadDefinitionsFromComponents()
+				.endLoading();
 	}
 
 	@Override
