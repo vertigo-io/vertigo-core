@@ -28,10 +28,6 @@ import org.junit.jupiter.api.Test;
 
 import io.vertigo.core.lang.TempFile;
 
-/**
- * Test de l'utilitaitre de TempFile.
- * @author pchretien
- */
 public final class TempFileUtilTest {
 	private static final String FILE_PREFIX = "tempFileJunit";
 
@@ -49,10 +45,10 @@ public final class TempFileUtilTest {
 
 	@Test
 	public void testRemoveTempFile() throws IOException {
-		//we create only one file, for create dir
+		//one file is enough to create the directory
 		final File temp = TempFile.of(FILE_PREFIX, ".tmp");
 
-		//we check, old files has been removed (no more than this 1 file)
+		//check that the files of old runs are removed
 		long count;
 		try (Stream<Path> subFiles = Files.walk(temp.toPath().getParent())) {
 			count = subFiles
@@ -60,7 +56,7 @@ public final class TempFileUtilTest {
 					.filter(p -> p.getFileName().toString().startsWith(FILE_PREFIX))
 					.count();
 		}
-		//au max le nombre de fichier de ce test
+		//at most the files of this test class
 		Assertions.assertTrue(count <= 2, "Some temp files from old tests are found");
 
 	}

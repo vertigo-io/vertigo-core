@@ -28,20 +28,13 @@ import io.vertigo.core.node.component.data.MathManagerImpl;
 import io.vertigo.core.node.component.data.SimpleMathPlugin;
 import io.vertigo.core.param.Param;
 
-/**
- * Tests de configurations invalides.
- * Verifie que le framework detecte correctement les erreurs de configuration
- * et leve les exceptions appropriees.
- *
- * @author pchretien
- */
 public final class InvalidConfigTest {
 
-	// --- Parametres manquants ---
+	// --- Missing params ---
 
 	@Test
 	public void testMissingRequiredParam() {
-		// MathManagerImpl necessite le param "start" qui n'est pas fourni
+		// MathManagerImpl needs the param "start". The config does not give it.
 		final NodeConfig nodeConfig = NodeConfig.builder()
 				.addModule(ModuleConfig.builder("bio")
 						.addComponent(MathManager.class, MathManagerImpl.class)
@@ -52,14 +45,14 @@ public final class InvalidConfigTest {
 
 		Assertions.assertThrows(RuntimeException.class, () -> {
 			try (AutoCloseableNode _ = new AutoCloseableNode(nodeConfig)) {
-				// ne devrait pas arriver ici
+				// The boot fails before this line.
 			}
 		});
 	}
 
 	@Test
 	public void testMissingRequiredPluginParam() {
-		// SimpleMathPlugin necessite le param "factor" qui n'est pas fourni
+		// SimpleMathPlugin needs the param "factor". The config does not give it.
 		final NodeConfig nodeConfig = NodeConfig.builder()
 				.addModule(ModuleConfig.builder("bio")
 						.addComponent(MathManager.class, MathManagerImpl.class,
@@ -70,16 +63,16 @@ public final class InvalidConfigTest {
 
 		Assertions.assertThrows(RuntimeException.class, () -> {
 			try (AutoCloseableNode _ = new AutoCloseableNode(nodeConfig)) {
-				// ne devrait pas arriver ici
+				// The boot fails before this line.
 			}
 		});
 	}
 
-	// --- Dependances manquantes ---
+	// --- Missing dependencies ---
 
 	@Test
 	public void testMissingDependency() {
-		// BioManagerImpl a besoin de MathManager qui n'est pas declare
+		// BioManagerImpl needs MathManager. No module registers MathManager.
 		final NodeConfig nodeConfig = NodeConfig.builder()
 				.addModule(ModuleConfig.builder("bio")
 						.addComponent(BioManager.class, BioManagerImpl.class)
@@ -88,14 +81,14 @@ public final class InvalidConfigTest {
 
 		Assertions.assertThrows(RuntimeException.class, () -> {
 			try (AutoCloseableNode _ = new AutoCloseableNode(nodeConfig)) {
-				// ne devrait pas arriver ici
+				// The boot fails before this line.
 			}
 		});
 	}
 
 	@Test
 	public void testMissingPlugin() {
-		// MathManagerImpl a besoin d'un MathPlugin qui n'est pas declare
+		// MathManagerImpl needs a MathPlugin. No module registers a MathPlugin.
 		final NodeConfig nodeConfig = NodeConfig.builder()
 				.addModule(ModuleConfig.builder("bio")
 						.addComponent(MathManager.class, MathManagerImpl.class,
@@ -105,16 +98,16 @@ public final class InvalidConfigTest {
 
 		Assertions.assertThrows(RuntimeException.class, () -> {
 			try (AutoCloseableNode _ = new AutoCloseableNode(nodeConfig)) {
-				// ne devrait pas arriver ici
+				// The boot fails before this line.
 			}
 		});
 	}
 
-	// --- Parametres de mauvais type ---
+	// --- Params with a wrong type ---
 
 	@Test
 	public void testWrongParamType() {
-		// Le param "start" attend un int mais on fournit une chaine non numerique
+		// The param "start" must be an int. The config gives a string that is not a number.
 		final NodeConfig nodeConfig = NodeConfig.builder()
 				.addModule(ModuleConfig.builder("bio")
 						.addComponent(MathManager.class, MathManagerImpl.class,
@@ -126,12 +119,12 @@ public final class InvalidConfigTest {
 
 		Assertions.assertThrows(RuntimeException.class, () -> {
 			try (AutoCloseableNode _ = new AutoCloseableNode(nodeConfig)) {
-				// ne devrait pas arriver ici
+				// The boot fails before this line.
 			}
 		});
 	}
 
-	// --- Configuration du module vide ---
+	// --- Module with a blank name ---
 
 	@Test
 	public void testModuleWithBlankName() {
@@ -140,11 +133,11 @@ public final class InvalidConfigTest {
 		});
 	}
 
-	// --- NodeConfig sans locales reste valide ---
+	// --- A NodeConfig without locales stays valid ---
 
 	@Test
 	public void testNodeWithoutLocales() {
-		// Un node sans locales est valide (pas de LocaleManager)
+		// A node without locales is valid. It has no LocaleManager.
 		final NodeConfig nodeConfig = NodeConfig.builder()
 				.addModule(ModuleConfig.builder("bio")
 						.addComponent(MathManager.class, MathManagerImpl.class,
@@ -160,11 +153,11 @@ public final class InvalidConfigTest {
 		}
 	}
 
-	// --- Composant duplique ---
+	// --- Duplicate component ---
 
 	@Test
 	public void testDuplicateComponent() {
-		// Deux composants avec la meme interface API
+		// Two modules register a component with the same API interface.
 		final NodeConfig nodeConfig = NodeConfig.builder()
 				.addModule(ModuleConfig.builder("bio")
 						.addComponent(MathManager.class, MathManagerImpl.class,
@@ -182,17 +175,17 @@ public final class InvalidConfigTest {
 
 		Assertions.assertThrows(RuntimeException.class, () -> {
 			try (AutoCloseableNode _ = new AutoCloseableNode(nodeConfig)) {
-				// ne devrait pas arriver ici
+				// The boot fails before this line.
 			}
 		});
 	}
 
-	// --- Plugin inutilise ---
+	// --- Unused plugin ---
 
 	@Test
 	public void testUnusedPlugin() {
-		// Un plugin declare mais qui n'est injecte dans aucun composant
-		// doit provoquer une erreur (deja teste dans ComponentSpaceTest.testHome2)
+		// The module registers a plugin that no component uses. The boot must fail.
+		// ComponentSpaceTest.testHome2 tests the same case.
 		final NodeConfig nodeConfig = NodeConfig.builder()
 				.addModule(ModuleConfig.builder("bio")
 						.addComponent(BioManager.class, BioManagerImpl.class)
@@ -206,16 +199,16 @@ public final class InvalidConfigTest {
 
 		Assertions.assertThrows(RuntimeException.class, () -> {
 			try (AutoCloseableNode _ = new AutoCloseableNode(nodeConfig)) {
-				// ne devrait pas arriver ici
+				// The boot fails before this line.
 			}
 		});
 	}
 
-	// --- Param non utilise ---
+	// --- Unused param ---
 
 	@Test
 	public void testUnusedParam() {
-		// Un parametre qui n'est pas consomme par le composant
+		// The component does not use the param "unknownParam".
 		final NodeConfig nodeConfig = NodeConfig.builder()
 				.addModule(ModuleConfig.builder("bio")
 						.addComponent(MathManager.class, MathManagerImpl.class,
@@ -228,12 +221,12 @@ public final class InvalidConfigTest {
 
 		Assertions.assertThrows(RuntimeException.class, () -> {
 			try (AutoCloseableNode _ = new AutoCloseableNode(nodeConfig)) {
-				// ne devrait pas arriver ici
+				// The boot fails before this line.
 			}
 		});
 	}
 
-	// --- Resolve d'un composant inexistant ---
+	// --- Resolve an unknown component ---
 
 	@Test
 	public void testResolveUnknownComponent() {

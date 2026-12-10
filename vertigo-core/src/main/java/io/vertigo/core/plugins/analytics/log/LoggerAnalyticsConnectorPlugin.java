@@ -32,7 +32,12 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.json.CoreJsonAdapters;
 
 /**
- * Processes connector which only use a log4j logger.
+ * Sends the spans, the metrics and the health checks to log4j, as JSON, at INFO level.
+ * - a span goes to the logger of its category
+ * - a metric goes to the logger metric
+ * - a health check goes to the logger health
+ * - each JSON text is an array with one element
+ *
  * @author mlaroche,pchretien,npiedeloup
  */
 public final class LoggerAnalyticsConnectorPlugin implements AnalyticsConnectorPlugin {
@@ -42,7 +47,6 @@ public final class LoggerAnalyticsConnectorPlugin implements AnalyticsConnectorP
 
 	private static final Gson GSON = CoreJsonAdapters.V_CORE_GSON;
 
-	/** {@inheritDoc} */
 	@Override
 	public void add(final TraceSpan span) {
 		Assertion.check().isNotNull(span);

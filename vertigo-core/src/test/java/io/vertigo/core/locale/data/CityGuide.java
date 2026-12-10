@@ -20,17 +20,12 @@ package io.vertigo.core.locale.data;
 import io.vertigo.core.locale.LocaleMessageKey;
 
 /**
- * Dictionnaire des ressources.
- *
- * @author  pchretien
-*/
+ * The message keys of the city-guide test dictionary.
+ */
 public enum CityGuide implements LocaleMessageKey {
-	/** Bonjour. */
 	HELLO,
 
-	/** Au revoir. */
 	GOOD_BYE,
 
-	/** Ville.*/
 	CITY
 }

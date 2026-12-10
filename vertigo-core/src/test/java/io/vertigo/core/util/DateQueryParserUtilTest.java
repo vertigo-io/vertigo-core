@@ -41,30 +41,27 @@ public final class DateQueryParserUtilTest {
 		assertTrue(deltaInMillis < DIFF_MS, "expects " + expectedDate + " and finds " + compareInstant);
 	}
 
-	/** Test le keyword now avec une erreur. */
 	@Test
 	public void testWithError0() {
 		Assertions.assertThrows(Exception.class,
+				//no number and no unit after the sign
 				() -> DateUtil.parseToLocalDate("now+", DATE_PATTERN));
 	}
 
-	/** Test le keyword now avec une erreur. */
 	@Test
 	public void testWithError1() {
 		Assertions.assertThrows(Exception.class,
-				//an explicit  number must be defined
+				//an explicit number is necessary
 				() -> DateUtil.parseToLocalDate("now+DAY", DATE_PATTERN));
 	}
 
-	/** Test le keyword now avec une erreur. */
 	@Test
 	public void testWithError2() {
 		Assertions.assertThrows(Exception.class,
-				//Day must be in upperCase : DAY
+				//a unit has one letter: Day is not a calendar unit
 				() -> DateUtil.parseToLocalDate("now+1Day", DATE_PATTERN));
 	}
 
-	/** Test le keyword now avec une erreur. */
 	@Test
 	public void testWithError3() {
 		Assertions.assertThrows(Exception.class,
@@ -72,7 +69,6 @@ public final class DateQueryParserUtilTest {
 				() -> DateUtil.parseToLocalDate("now+1day", DATE_PATTERN));
 	}
 
-	/** Test le keyword now avec une erreur. */
 	@Test
 	public void testWithError4() {
 		Assertions.assertThrows(Exception.class,
@@ -80,9 +76,6 @@ public final class DateQueryParserUtilTest {
 				() -> DateUtil.parseToLocalDate("now+1D", DATE_PATTERN));
 	}
 
-	/**
-	 * Test le keyword now.
-	 */
 	@Test
 	public void testNow() {
 		final LocalDate expectedDate = LocalDate.now();
@@ -95,36 +88,24 @@ public final class DateQueryParserUtilTest {
 		assertEqualsInstant(expectedInstant, "now");
 	}
 
-	/**
-	 * Teste l'ajout d'un jour sans multiplicateur.
-	 */
 	@Test
 	public void testAddDay() {
 		final LocalDate expectedDate = LocalDate.now().plusDays(1);
 		assertEqualsLocalDate(expectedDate, "now+1d");
 	}
 
-	/**
-	 * Add 5 weeks.
-	 */
 	@Test
 	public void testAddWeek() {
 		final LocalDate expectedDate = LocalDate.now().plusWeeks(5);
 		assertEqualsLocalDate(expectedDate, "now+5w");
 	}
 
-	/**
-	 * Teste l'ajout d'un jour avec multiplicateur.
-	 */
 	@Test
 	public void testAddDays() {
 		final LocalDate expectedDate = LocalDate.now().plusDays(2);
 		assertEqualsLocalDate(expectedDate, "now+2d");
 	}
 
-	/**
-	 * Teste la soustraction de jour avec multiplicateur.
-	 */
 	@Test
 	public void testRemoveDays() {
 		final LocalDate expectedDate = LocalDate.now().minusDays(12);
@@ -132,7 +113,7 @@ public final class DateQueryParserUtilTest {
 	}
 
 	/**
-	 * Teste l'ajout de mois avec multiplicateur.
+	 * The unit of a month is M, in upper case: m is the unit of a minute.
 	 */
 	@Test
 	public void testAddMonths() {
@@ -140,27 +121,18 @@ public final class DateQueryParserUtilTest {
 		assertEqualsLocalDate(expectedDate, "now+3M");
 	}
 
-	/**
-	 * Teste l'ajout d'années avec multiplicateur.
-	 */
 	@Test
 	public void testAddYears() {
 		final LocalDate expectedDate = LocalDate.now().plusYears(5);
 		assertEqualsLocalDate(expectedDate, "now+5y");
 	}
 
-	/**
-	 * Teste l'ajout d'heures avec multiplicateur.
-	 */
 	@Test
 	public void testAddHours() {
 		final Instant expectedInstant = Instant.now().plus(50, ChronoUnit.HOURS);
 		assertEqualsInstant(expectedInstant, "now+50h");
 	}
 
-	/**
-	 * Teste le parsing d'une date fixe.
-	 */
 	@Test
 	public void testFixedDate() {
 		final LocalDate expectedDate = LocalDate.of(2014, 5, 25);

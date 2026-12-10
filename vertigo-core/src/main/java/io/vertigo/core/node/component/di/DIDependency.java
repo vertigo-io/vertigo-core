@@ -29,13 +29,10 @@ import io.vertigo.core.param.ParamValue;
 import io.vertigo.core.util.ClassUtil;
 
 /**
- * A component has a list of dependencies.
- * A dependency is a relation between a component definition and another component definition, identified by its id.
- * A dependency can be of type:
- * - a simple class (required),
- * - an Optional,
- * - a List.
- * Only the first type is mandatory.
+ * One dependency of a component: the id of its target, and its kind.
+ * - a plain type is required
+ * - an Optional or a List is not required
+ * - {@link ParamValue} gives the id, otherwise the id comes from the type
  *
  * @author pchretien
  */
@@ -45,10 +42,6 @@ final class DIDependency {
 	private final boolean isList;
 	private final Class<?> type;
 
-	/**
-	 * Constructor for field injection.
-	 * @param field Field to inject into
-	 */
 	DIDependency(final Field field) {
 		Assertion.check().isNotNull(field);
 		//-----
@@ -63,9 +56,7 @@ final class DIDependency {
 	}
 
 	/**
-	 * Constructor for constructor parameter injection.
-	 * @param constructor Constructor to inject into
-	 * @param i parameter index to inject into
+	 * @param i the index of the argument in the constructor
 	 */
 	DIDependency(final Constructor<?> constructor, final int i) {
 		Assertion.check().isNotNull(constructor);
@@ -80,41 +71,31 @@ final class DIDependency {
 	}
 
 	/**
-	 * @return Inject name
+	 * @return the id of the target
 	 */
 	String getName() {
 		return targetId;
 	}
 
-	/**
-	 * @return if optional
-	 */
 	boolean isOptional() {
 		return isOptional;
 	}
 
-	/**
-	 * @return if required (not null)
-	 */
 	boolean isRequired() {
 		return !(isList || isOptional);
 	}
 
-	/**
-	 * @return is list
-	 */
 	boolean isList() {
 		return isList;
 	}
 
 	/**
-	 * @return get object class
+	 * @return the type of the target: for an Optional or a List, the type of its element
 	 */
 	Class<?> getType() {
 		return type;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public String toString() {
 		if (isList) {

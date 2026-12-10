@@ -22,12 +22,9 @@ import io.vertigo.core.node.config.Features;
 import io.vertigo.core.param.Param;
 
 /**
- * An abstract Feature with no configuration for discovering and registering components in a package tree.
- * Usage :
- * - Extends this class
- * - Provide a module name
- * - Provide the package prefix to scan for components
- * - Register this feature in your app's configuration (YAML or Java)
+ * A module that finds its components in a package tree, by default the package of the subclass.
+ * - a {@link LocaleDefinitionProvider} reads the message keys of the package getPackageRoot() + getI18nPackage()
+ * - a second {@link LocaleDefinitionProvider} reads the message keys of the package getPackageRoot() + ".domain"
  *
  * @author mlaroche
  */
@@ -41,21 +38,23 @@ public abstract class ModuleDiscoveryFeatures<F> extends Features<F> {
 		return this.getClass().getPackage().getName();
 	}
 
+	/**
+	 * @return the suffix of the i18n package after the package root, with a leading dot
+	 */
 	protected String getI18nPackage() {
 		return ".i18n";
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	protected void buildFeatures() {
-		//DAO + PAO + Services + WebServices
+		//components, for example DAO, PAO, services and web services
 		ComponentDiscovery.registerComponents(getPackageRoot(), getModuleConfigBuilder());
 		// i18n
 		getModuleConfigBuilder()
 				.addDefinitionProvider(LocaleDefinitionProvider.class,
 						Param.of("package", getPackageRoot() + getI18nPackage()))
 				.addDefinitionProvider(LocaleDefinitionProvider.class,
-						Param.of("package", getPackageRoot() + ".domain")); // for model generated message keys
+						Param.of("package", getPackageRoot() + ".domain")); // the message keys of the generated model
 	}
 
 }

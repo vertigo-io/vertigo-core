@@ -26,20 +26,10 @@ import io.vertigo.core.node.component.Component;
 import io.vertigo.core.param.Param;
 
 /**
- * The componentconfig class defines the configuration of a component.
- *
- * A component is defined by
- *  - an id.
- *  - proxy or pure component -no proxy-
- *  - an implementation class (empty if proxy, required if not proxy)
- *  - an optional api class. (required if proxy)
- *  - a map of params
+ * - the api is optional: when it is present, the impl implements it
+ * - the id of the component comes from its api, else from its impl
  *
  * @author npiedeloup, pchretien
- * 
- * @param apiClassOpt api of the component
- * @param implClass impl class of the component
- * @param params params
  */
 public record ComponentConfig(
 		Optional<Class<? extends Component>> apiClassOpt,
@@ -58,11 +48,6 @@ public record ComponentConfig(
 		params = List.copyOf(params);
 	}
 
-	/**
-	 * Short in-line builder.
-	 * @param apiClassOpt api of the component
-	 * @param params params
-	 */
 	static ComponentConfig of(
 			final Class<? extends Component> apiClass,
 			final Class<? extends Component> implClass,
@@ -70,11 +55,6 @@ public record ComponentConfig(
 		return new ComponentConfig(Optional.of(apiClass), implClass, Arrays.asList(params));
 	}
 
-	/**
-	 * Short in-line builder.
-	 * @param implClass impl class of the component
-	 * @param params params
-	 */
 	static ComponentConfig of(
 			final Class<? extends Component> implClass,
 			final Param[] params) {

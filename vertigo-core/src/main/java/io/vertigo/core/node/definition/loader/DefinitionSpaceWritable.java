@@ -30,9 +30,8 @@ import io.vertigo.core.node.definition.Definition;
 import io.vertigo.core.node.definition.DefinitionSpace;
 
 /**
- * The space to access and register all the definitions.
- * The registration is only accessible during the boot phase.
- * Consequently, the registration is not threadSafe. (The boot phase occurring on a single thread)
+ * Default {@link DefinitionSpace}: {@link DefinitionSpaceLoader} registers the definitions during the boot, then the registration closes.
+ * - the registration is not thread-safe, because the boot runs on one thread
  *
  * @author pchretien
  */
@@ -46,9 +45,8 @@ public final class DefinitionSpaceWritable implements DefinitionSpace {
 	}
 
 	/**
-	 * Registers a new definition.
-	 * The definition must not be already registered.
-	 * @param definition the definition
+	 * Fails after the end of the registration.
+	 * Fails when the name is already registered.
 	 */
 	public void registerDefinition(final Definition definition) {
 		Assertion.check()
@@ -59,7 +57,6 @@ public final class DefinitionSpaceWritable implements DefinitionSpace {
 		definitions.put(definition.getName(), definition);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public boolean contains(final String name) {
 		Assertion.check().isNotBlank(name);
@@ -67,7 +64,6 @@ public final class DefinitionSpaceWritable implements DefinitionSpace {
 		return definitions.containsKey(name);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public <D extends Definition> D resolve(final String name, final Class<D> clazz) {
 		Assertion.check()
@@ -80,7 +76,6 @@ public final class DefinitionSpaceWritable implements DefinitionSpace {
 		return clazz.cast(definition);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Set<Class<? extends Definition>> getAllTypes() {
 		return definitions.values()
@@ -89,7 +84,6 @@ public final class DefinitionSpaceWritable implements DefinitionSpace {
 				.collect(Collectors.toSet());
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public <C extends Definition> Set<C> getAll(final Class<C> clazz) {
 		Assertion.check().isNotNull(clazz); // The type of the searched objects cannot be null
@@ -102,19 +96,15 @@ public final class DefinitionSpaceWritable implements DefinitionSpace {
 				.collect(Collectors.toSet());
 	}
 
-	/**
-	 * Clears all known definitions
-	 */
 	public void clear() {
 		definitions.clear();
 	}
 
 	/**
-	 * Close registration of definitions.
-	 * After calling this no more definitions can be loaded.
+	 * After this call, a registration of a definition fails.
 	 */
 	void closeRegistration() {
-		//registration is now closed.
+		// The registration is now closed.
 		locked.set(true);
 	}
 }

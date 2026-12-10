@@ -45,11 +45,6 @@ import io.vertigo.core.util.data.SAbstractD;
 import io.vertigo.core.util.data.SAnnotationA;
 import io.vertigo.core.util.data.SD;
 
-/**
- * Test de l'utilitaire de manipulation des classes.
- *
- * @author pchretien
- */
 public final class ClassUtilTest {
 	private static void nop(final Object o) {
 		//NOP
@@ -217,7 +212,7 @@ public final class ClassUtilTest {
 	@Test
 	public void testAllFields() {
 		final Collection<Field> fields = ClassUtil.getAllFields(String.class);
-		//On vérifi que la propriété 'value' appartient à la liste
+		//the field 'value' is in the list
 		final boolean found = fields.stream()
 				.anyMatch(field -> "value".equals(field.getName()));
 		assertTrue(found);
@@ -400,20 +395,20 @@ public final class ClassUtilTest {
 
 		void initMyPrivateLong() {
 			myPrivateLong = 2L;
-			nop(myPrivateLong); //Pour faire croire que la var est utilisée
-			nop(myFinalLong); //idem
+			nop(myPrivateLong); //prevents a warning about an unused field
+			nop(myFinalLong); //same reason
 		}
 	}
 
 	public static final class MyGenerics {
-		//Tests pour les génériques
+		//test data for the generics
 		public Optional<Long> myOption;
 		public List<Long> myList;
 		public List<?> myList2;
 		public List<Map<?, ?>> myList3;
 
 		public MyGenerics(final Optional<Long> myOption, final List<Long> myList, final List<?> myList2, final List<Map<?, ?>> myList3) {
-			//rien
+			//nothing
 		}
 
 		public void setOption(final Optional<Long> option) {
@@ -470,19 +465,19 @@ public final class ClassUtilTest {
 	}
 
 	public interface MyInterface1 {
-		//rien
+		//nothing
 	}
 
 	public interface MyInterface2 {
-		//rien
+		//nothing
 	}
 
 	public interface MyInterface3 {
-		//rien
+		//nothing
 	}
 
 	public interface MyInterface4 extends MyInterface3 {
-		//rien
+		//nothing
 	}
 
 	public static class MyPojo {

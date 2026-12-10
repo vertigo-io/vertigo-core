@@ -20,9 +20,6 @@ package io.vertigo.core.node.component.aop.data.components;
 import io.vertigo.core.node.component.Activeable;
 import io.vertigo.core.node.component.Component;
 
-/**
- * @author prahmoune
- */
 public class C implements Component, Activeable {
 	private boolean initialized;
 	private boolean finalized;

@@ -21,46 +21,32 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.Builder;
 
 /**
- * This builder must be used to build a health measure.
- * @author pchretien
+ * Builds a health measure with exactly one status.
+ * - a second call to a status method fails
+ * - each message can be null
  *
+ * @author pchretien
  */
 public final class HealthMeasureBuilder implements Builder<HealthMeasure> {
 	private HealthStatus myHealthStatus;
 	private String myMessage; //may be null
 
 	HealthMeasureBuilder() {
-		//package : use the builder instead
+		//package-private: use HealthMeasure.builder()
 	}
 
-	/**
-	 * @return this builder
-	 */
 	public HealthMeasureBuilder withGreenStatus() {
 		return withGreenStatus(null);
 	}
 
-	/**
-	 * @return this builder
-	 */
 	public HealthMeasureBuilder withGreenStatus(final String message) {
 		return withStatus(HealthStatus.GREEN, message);
 	}
 
-	/**
-	 *
-	 * @param message a message that explains the status
-	 * @param cause the exception throwed during status test
-	 * @return this builder
-	 */
 	public HealthMeasureBuilder withYellowStatus(final String message) {
 		return withStatus(HealthStatus.YELLOW, message);
 	}
 
-	/**
-	 * @param message a message that explains the status
-	 * @return this builder
-	*/
 	public HealthMeasureBuilder withRedStatus(final String message) {
 		return withStatus(HealthStatus.RED, message);
 	}

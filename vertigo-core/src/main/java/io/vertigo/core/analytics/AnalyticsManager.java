@@ -30,58 +30,54 @@ import io.vertigo.core.analytics.trace.Tracer;
 import io.vertigo.core.node.component.Manager;
 
 /**
- * Main access to all analytics functions.
+ * Gives access to the traces, the health checks and the metrics of the node.
+ * - a trace inside another trace of the same thread makes a child span
+ * - each root span goes to the connectors when it ends
  *
  * @author pchretien, npiedeloup
  */
 public interface AnalyticsManager extends Manager {
 
 	/**
-	 * Traces a process and collects metrics during its execution.
-	 * A traced process is stored by categories.
-	 * @param category  the category of the process
-	 * @param name the name of the process
-	 * @param consumer the function to execute within the tracer
+	 * Runs the consumer in a new span.
+	 * If the consumer throws an exception, the method marks the span as failed and throws the exception again.
+	 *
+	 * @param category must match [a-z][a-z0-9]*
 	 */
 	void trace(final String category, final String name, Consumer<Tracer> consumer);
 
 	/**
-	 * Traces a process that has a return value (and collects metrics during its execution).
-	 * A traced process is stored by categories.
-	 * @param category the category of the process
-	 * @param name the name of the process
-	 * @param function the function to execute within the tracer
-	 * @return the result of the traced function
+	 * Same as {@link #trace}, but returns the result of the function.
+	 *
+	 * @param category must match [a-z][a-z0-9]*
 	 */
 	<O> O traceWithReturn(final String category, final String name, Function<Tracer, O> function);
 
 	/**
-	 * @return the current tracer if it has been created before
+	 * @return the tracer of the last open trace on the current thread, or empty outside a trace
 	 */
 	Optional<Tracer> getCurrentTracer();
 
 	/**
-	 * Adds an already built AProcess (via the builder) for tracking process that are not executed in a single thread environment.
-	 * Prefer the use of method trace and traceWithReturn for commons cases (easier)
-	 * @param span the built process
+	 * Gives a span built with {@link TraceSpan#builder} to the connectors.
+	 * Use it for a process that runs on more than one thread.
+	 * For other processes, use {@link #trace} or {@link #traceWithReturn}.
 	 */
 	void addSpan(TraceSpan span);
 
 	/**
-	 * @return the list of health checks
+	 * Runs all the health checks now.
+	 * A health check that throws an exception gives a RED health measure with the message of the exception.
 	 */
 	List<HealthCheck> getHealthChecks();
 
 	/**
-	 * Generates an aggregated status from a list of health checks.
-	 *
-	 * @param healthChecks the list of halth checks.
-	 * @return the global health status
+	 * @return RED if a health check is RED, else YELLOW if a health check is YELLOW, else GREEN
 	 */
 	HealthStatus aggregate(List<HealthCheck> healthChecks);
 
 	/**
-	 * @return the list of metrics
+	 * Asks all the metric suppliers for their metrics now.
 	 */
 	List<Metric> getMetrics();
 }

@@ -23,11 +23,7 @@ import java.time.LocalDate;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * The DateUtil provides useful methods concerning dates.
- *
- * Two types of dates are distinguished:
- *  - dates precise to the day
- *  - dates precise to the day, min, sec (ms)
+ * Parses a date expression, relative to now or absolute, into a LocalDate or an Instant.
  *
  * @author npiedeloup, pchretien
  */
@@ -37,22 +33,11 @@ public final class DateUtil {
 	}
 
 	/**
-	 * Returns the date corresponding to the given expression.
-	 * Implements parsing of a date expression.
-	 * y=year, M=month, w=week
-	 * d=day, h=hour, m=minute, s= second
-	 * Mind the UpperCase : 'M'onth and 'm'inute !
-	 * now+1d
-	 * now-6d
-	 * now+2w
-	 * now-12M
-	 * now-2y
-	 * "06/12/2003", "dd/MM/yyyy"
+	 * Accepts now, now+Nu or now-Nu (N units u), or a date that follows datePattern.
+	 * - the units are y (year), M (month), w (week) and d (day)
+	 * - examples: now-6d, now+2w, now-12M, or 06/12/2003 with dd/MM/yyyy
 	 *
-	 * @param dateExpression Expression
-	 * @param datePattern Pattern used to define a date (dd/MM/YYYY)
-	 *
-	 * @return date
+	 * @param datePattern a {@link java.time.format.DateTimeFormatter} pattern with no H and no m, for example dd/MM/yyyy
 	 */
 	public static LocalDate parseToLocalDate(final String dateExpression, final String datePattern) {
 		Assertion.check()
@@ -63,22 +48,11 @@ public final class DateUtil {
 	}
 
 	/**
-	 * Returns the date corresponding to the given expression.
-	 * Implements parsing of a date expression.
-	 * y=year, M=month, w=week
-	 * d=day, h=hour, m=minute, s= second
-	 * Mind the UpperCase : 'M'onth and 'm'inute !
-	 * now+1d
-	 * now-6d
-	 * now+2w
-	 * now-12M
-	 * now-2y
-	 * "06/12/2003", "dd/MM/yyyy"
+	 * Accepts only now, now+Nu or now-Nu (N units u): an absolute date is refused.
+	 * - the units are y (year), M (month), w (week), d (day), h (hour), m (minute) and s (second)
+	 * - M is a month and m is a minute: the case counts
 	 *
-	 * @param dateExpression Expression
-	 * @param datePattern Pattern used to define a date (dd/MM/YYYY)
-	 *
-	 * @return Instant
+	 * @param datePattern checked, but not used
 	 */
 	public static Instant parseToInstant(final String dateExpression, final String datePattern) {
 		Assertion.check()

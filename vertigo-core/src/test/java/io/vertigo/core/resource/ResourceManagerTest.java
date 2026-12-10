@@ -35,9 +35,6 @@ import io.vertigo.core.plugins.resource.local.LocalResourceResolverPlugin;
 import io.vertigo.core.plugins.resource.unsafeurl.UnsafeURLResourceResolverPlugin;
 import io.vertigo.core.plugins.resource.url.URLResourceResolverPlugin;
 
-/**
- * @author pchretien
- */
 public final class ResourceManagerTest extends AbstractTestCaseJU5 {
 	@Inject
 	private ResourceManager resourceManager;

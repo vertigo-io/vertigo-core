@@ -30,11 +30,23 @@ import io.vertigo.core.node.component.Plugin;
 import io.vertigo.core.node.component.di.DIAnnotationUtil;
 import io.vertigo.core.util.ClassUtil;
 
+/**
+ * Turns the configs of a module into {@link CoreComponentConfig}, and gives an id to each component.
+ *
+ * @author pchretien
+ */
 final class ConfigUtil {
 	private ConfigUtil() {
 		//
 	}
 
+	/**
+	 * The id of a plugin comes from its api.
+	 * - the first plugin of an api gets the simple name of the api, with a lowercase first letter
+	 * - each next plugin of the same api gets this id, then '#' and a counter
+	 * - the counter starts at 1
+	 * - all the apis of the list share the same counter
+	 */
 	static List<CoreComponentConfig> buildPluginsComponentConfigs(final List<PluginConfig> pluginConfigs) {
 		Assertion.check()
 				.isNotNull(pluginConfigs);
@@ -60,6 +72,10 @@ final class ConfigUtil {
 		return componentConfigs;
 	}
 
+	/**
+	 * The id of a connector comes from its api, else from its impl.
+	 * Two connectors with the same id get a suffix, as in {@link #buildPluginsComponentConfigs(List)}.
+	 */
 	static List<CoreComponentConfig> buildConnectorsComponentConfigs(final List<ConnectorConfig> connectorConfigs) {
 		Assertion.check()
 				.isNotNull(connectorConfigs);
@@ -94,7 +110,7 @@ final class ConfigUtil {
 		//---
 		final List<CoreComponentConfig> coreComponentConfigs = new ArrayList<>();
 		for (final ComponentConfig componentConfig : componentConfigs) {
-			//By convention the component id is the simpleName of the api or the impl
+			//By convention, the id is the simple name of the api, else of the impl, with a lowercase first letter
 			final String id = DIAnnotationUtil.buildId(
 					componentConfig.apiClassOpt()
 							.orElseGet(componentConfig::implClass));
@@ -112,8 +128,7 @@ final class ConfigUtil {
 		Assertion.check()
 				.isNotNull(implClass);
 		//---
-		//We are seeking the first and unique Object that extends Plugin.
-		//This Interface defines the type of the plugin.
+		//The api is the first interface of the impl that extends superApi directly.
 		for (final Class intf : ClassUtil.getAllInterfaces(implClass)) {
 			if (Arrays.asList(intf.getInterfaces()).contains(superApi)) {
 				return Optional.of(intf);
@@ -122,13 +137,18 @@ final class ConfigUtil {
 		return Optional.empty();
 	}
 
+	/**
+	 * The api of a connector is the first interface of the impl that extends {@link Connector} directly.
+	 *
+	 * @return empty when the impl has no such interface
+	 */
 	static Optional<Class<? extends Connector>> getConnectorApiOpt(final Class<? extends Connector> implClass) {
 		return getApiOpt(implClass, Connector.class);
 	}
 
-	/*
-	 * We are looking for the type of the plugin.
-	 * This type is the first objector interface that inherits from then 'plugin' interface.
+	/**
+	 * The api of a plugin is the first interface of the impl that extends {@link Plugin} directly.
+	 * The impl must have one, else this method throws an IllegalArgumentException.
 	 */
 	static Class<? extends Plugin> getPluginApi(final Class<? extends Plugin> implClass) {
 		return getApiOpt(implClass, Plugin.class)

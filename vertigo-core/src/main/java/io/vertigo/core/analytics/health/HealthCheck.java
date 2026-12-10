@@ -22,20 +22,13 @@ import java.time.Instant;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Represents a single health check measurement in the system.
- * Provides structured information about component health status.
- * Format: {plugin/component}.{test}
- * 
- * Example: dataStorePlugin.ping - Database connectivity check
+ * The result of one run of a health check, with the context of the check.
+ *
+ * @param checker the id of the component that owns the health check
+ * @param module the name of the module of the checker, vertigo-boot for a component of the boot
+ * @param feature the group of related health checks, for example database or billing
  *
  * @author mlaroche
- * 
- * @param name Health check identifier
- * @param checker Component that performed the check
- * @param module Technical or functional module (e.g., commons, administration)
- * @param feature Semantic grouping of related checks (e.g., database, billing)
- * @param checkInstant Timestamp of check execution
- * @param healthMeasure Actual health measurement result
  */
 public record HealthCheck(
 		String name,

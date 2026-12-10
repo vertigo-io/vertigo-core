@@ -3,20 +3,23 @@ package io.vertigo.arch.config;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
- * Optional directives that activate additional architecture checks on a module config.
- * All directives default to {@code false} — absent from YAML means disabled.
+ * Enables the optional rules of {@link io.vertigo.arch.ArchChecker}.
+ * - no-cycle: the declared dependencies between modules make no cycle
+ * - no-direct-impl-dep: in the scope, a class outside an impl package does not depend on a class inside an impl package
+ * - a directive that the YAML does not give is disabled
  *
- * <pre>
- * directives:
- *   no-cycle: true
- *   no-direct-impl-dep: true
- * </pre>
+ * In YAML:
+ *
+ *     directives:
+ *       no-cycle: true
+ *       no-direct-impl-dep: true
+ *
+ * @author pchretien
  */
 public record ArchDirectives(
 		@JsonProperty("no-cycle") boolean noCycle,
 		@JsonProperty("no-direct-impl-dep") boolean noDirectImplDep) {
 
-	/** All directives disabled — used when the YAML omits the directives section. */
 	static ArchDirectives none() {
 		return new ArchDirectives(false, false);
 	}

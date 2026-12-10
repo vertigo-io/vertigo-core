@@ -36,14 +36,13 @@ import io.vertigo.core.node.component.di.data.P;
 import io.vertigo.core.node.component.di.data.P3;
 
 /**
- * A ne dépend de personne.
- * B dépend de A.
- * C dépend de B et D.;
- * D dépend de C.
- * E dépend d'options de A et B.
- * F dépende de A et de paramètres nommés.
- *
- * @author pchretien
+ * The dependencies of the components A to F.
+ * - A depends on no component
+ * - B depends on A
+ * - C depends on B and D
+ * - D depends on C
+ * - E depends on an optional A and an optional B
+ * - F depends on A and on named params
  */
 public final class ReactorTest {
 	private static void nop(final Object o) {
@@ -92,7 +91,7 @@ public final class ReactorTest {
 
 	@Test
 	public void testB2() {
-		//La resolution fonctionne ; l'erreur ne survenant qu'à la résolution
+		//The reactor finds an order with no error. The error comes only at injection.
 		final List<String> list = new DIReactor()
 				.addComponent("a", A.class)
 				.addComponent("b", B.class)
@@ -103,7 +102,7 @@ public final class ReactorTest {
 
 	@Test
 	public void testBWithParent() {
-		//rappel B dépend de A
+		//B depends on A. The parent gives a.
 		final List<String> list = new DIReactor()
 				.addParent("a")
 				.addComponent("b", B.class)
@@ -112,8 +111,8 @@ public final class ReactorTest {
 		assertEquals("b", list.get(0));
 	}
 
+	/** B comes before A, but the reactor puts A first. */
 	@Test
-	/** On change l'ordre ; on vérifie que Reactor gère bien l'ordre */
 	public void testDependency2bis() {
 		final List<String> list = new DIReactor()
 				.addComponent("b", B.class)
@@ -125,16 +124,15 @@ public final class ReactorTest {
 	}
 
 	@Test
-	/** On teste les options */
 	public void testOption() {
 		final List<String> list = new DIReactor()
 				.addComponent("e", E.class)
 				.addComponent("a", A.class)
-				.addComponent("p3", P3.class) //Plugin objligatoire
-				.addComponent("p", P.class) //Plugin facultatif car liste
-				.addComponent("p2", P.class) //Plugin facultatif car liste
+				.addComponent("p3", P3.class) //Required plugin
+				.addComponent("p", P.class) //Optional plugin, because E gets a list
+				.addComponent("p2", P.class) //Optional plugin, because E gets a list
 				.proceed();
-		//E dépend de option(A) et de option(B) donc A doit être le premier élément listé
+		//E depends on an optional A and an optional B. So A must be the first item of the list.
 		assertEquals(5, list.size());
 		assertEquals("a", list.get(0));
 		//		assertEquals("p3", list.get(1));
@@ -144,7 +142,6 @@ public final class ReactorTest {
 	}
 
 	@Test
-	/** On teste les paramètres */
 	public void testParams() {
 		final Set<String> params = new HashSet<>();
 		params.add("param1");
@@ -158,8 +155,8 @@ public final class ReactorTest {
 		assertEquals("f", list.get(1));
 	}
 
+	/** The param a gives B its dependency a. No component a is necessary. */
 	@Test
-	/** On teste les paramètres */
 	public void testParams2() {
 		final Set<String> params = new HashSet<>();
 		params.add("a");

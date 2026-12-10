@@ -18,15 +18,11 @@
 package io.vertigo.core.node.component;
 
 /**
- * A plugin is a particular component.
- * A plugin is not referenced in the ComponentSpace.
- * A plugin is useful to encapsulate a specific set of operations.
- * A plugin is often used as a strategy pattern to make an operation interchangeable without changing the component.
- *
- * All plugins MUST BE thread safe.
- * Plugins are singletons.
- *
- * As a plugin is a component, it can own component's behaviors such as Activeable.
+ * A component that gives one strategy to the components of its module.
+ * - the config can change the plugin, and the component stays the same
+ * - a component of the same module must inject the plugin, or the boot fails
+ * - a plugin must be thread-safe, because all its users share one instance
+ * - a plugin can be Activeable
  *
  * @author pchretien
  */

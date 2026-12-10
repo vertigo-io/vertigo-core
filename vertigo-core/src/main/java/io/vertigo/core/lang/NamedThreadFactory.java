@@ -22,19 +22,22 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A default {@link ThreadFactory} implementation that accepts the name prefix of the created
- * threads as a constructor argument. Otherwise, this factory yields the same semantics as the
- * thread factory returned by {@link Executors#defaultThreadFactory()}.
+ * A {@link ThreadFactory} that names each thread with a prefix and a number.
+ * - the name has no separator: the prefix worker- gives names such as worker-1
+ * - all the factories share one counter, so the numbers of one factory can have gaps
+ * - the threads are not daemon threads and have the normal priority, as with {@link Executors#defaultThreadFactory()}
+ *
+ * @author pchretien
  */
 public class NamedThreadFactory implements ThreadFactory {
 
+	// static: all the factories share this counter
 	private static final AtomicInteger threadNumber = new AtomicInteger(1);
 	private final ThreadGroup group;
 	private final String namePrefix;
 
 	/**
-	 * Constructor accepting the prefix of the threads that will be created by this {@link ThreadFactory}.
-	 * @param namePrefix Prefix for names of threads
+	 * The new threads go in the thread group of the thread that creates this factory.
 	 */
 	public NamedThreadFactory(final String namePrefix) {
 		Assertion.check().isNotBlank(namePrefix);
@@ -43,13 +46,9 @@ public class NamedThreadFactory implements ThreadFactory {
 		this.namePrefix = namePrefix;
 	}
 
-	/**
-	 * Returns a new thread using a name as specified by this factory.
-	 * {@inheritDoc}
-	 */
 	@Override
 	public Thread newThread(final Runnable runnable) {
-		//Copy Executors default factory code
+		//code copied from the default factory of Executors
 		final Thread t = new Thread(group, runnable, namePrefix + threadNumber.getAndIncrement());
 		t.setDaemon(false);
 		t.setPriority(Thread.NORM_PRIORITY);

@@ -37,22 +37,22 @@ import net.bytebuddy.implementation.InvocationHandlerAdapter;
 import net.bytebuddy.matcher.ElementMatchers;
 
 /**
- * This class implements the aspects using the ByteBuddy library.
- * Unlike the Javassist implementation, ByteBuddy creates subclass proxies
- * that do NOT re-implement interfaces, making it compatible with sealed interfaces.
+ * {@link AspectPlugin} with ByteBuddy: it wraps a component in a proxy that is a subclass of the component.
+ * - the proxy does not implement the interfaces again, so it works with sealed interfaces
+ * - no constructor of the component runs for the proxy
+ * - a method with an aspect cannot be final
  *
  * @author pchretien
  */
 public final class ByteBuddyAspectPlugin implements AspectPlugin {
 	private static final String HANDLER_FIELD_NAME = "vertigo$handler";
 
-	/** {@inheritDoc} */
 	@Override
 	public <C extends CoreComponent> C wrap(final C instance, final Map<Method, List<Aspect>> joinPoints) {
 		Assertion.check()
 				.isNotNull(instance)
 				.isNotNull(joinPoints);
-		//check : all methods have to be non-final to be overridden by the proxy
+		//the proxy overrides each method of a join point: such a method cannot be final
 		for (final Method method : joinPoints.keySet()) {
 			Assertion.check()
 					.isFalse(Modifier.isFinal(method.getModifiers()), "method '" + method.getName() + "' on '" + instance.getClass().getName() + "' can not be marked as final");
@@ -62,8 +62,8 @@ public final class ByteBuddyAspectPlugin implements AspectPlugin {
 		final ByteBuddyInvocationHandler handler = new ByteBuddyInvocationHandler(instance, joinPoints);
 
 		try {
-			//the proxy delegates all its methods to the handler (which holds the real, already injected, component)
-			//so the subclass is generated without any constructor and instantiated through Objenesis : no constructor of the component class is executed for the proxy
+			//the proxy sends every call to the handler, which holds the real component, already injected
+			//so the subclass has no constructor, and Objenesis makes the instance: no constructor of the component runs for the proxy
 			final Class<? extends CoreComponent> proxyClass = new ByteBuddy()
 					.subclass(implClass, ConstructorStrategy.Default.NO_CONSTRUCTORS)
 					.defineField(HANDLER_FIELD_NAME, InvocationHandler.class, Modifier.PUBLIC)

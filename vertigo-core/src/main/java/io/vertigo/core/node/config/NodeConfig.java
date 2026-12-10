@@ -25,20 +25,12 @@ import java.util.Set;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * The NodeConfig class defines the config.
- * The node is built from this config.
- *
- * NodeConfig must be created using the NodeConfigBuilder.
- *
- * An node is composed of multiple nodes.
- * AppName is the common name that define the application as a whole. (ex: Facebook, Pharos...)
+ * The config that a node starts from. {@link #builder()} gives a builder with default values.
  *
  * @author pchretien
  *
- * @param appName the logical name of the app
- * @param nodeId the random uuid of a node
- *
- * @param componentInitializerConfigs List of the configs of the initializers
+ * @param appName the name of the app: all the nodes of the app share it
+ * @param activeFlags the flags that enable parts of a YAML config
  */
 public record NodeConfig(
 		String appName,
@@ -74,11 +66,6 @@ public record NodeConfig(
 		return activeFlags.contains(flag);
 	}
 
-	/**
-	 * Static method factory for NodeConfigBuilder
-	 *
-	 * @return NodeConfigBuilder
-	 */
 	public static NodeConfigBuilder builder() {
 		return new NodeConfigBuilder();
 	}
@@ -87,9 +74,7 @@ public record NodeConfig(
 	//======================Display management================================
 	//=========================================================================
 	/**
-	 * Allows to print a short description of the config.
-	 *
-	 * @param out Out
+	 * Prints a table with one line per component, grouped by module, with the boot first.
 	 */
 	public void print(final PrintStream out) {
 		Assertion.check()
@@ -101,11 +86,6 @@ public record NodeConfig(
 		out.println("+-------------------------+------------------------+----------------------------------------------+");
 	}
 
-	/**
-	 * Prints the configuration to the console.
-	 *
-	 * @param out Output stream for information
-	 */
 	private void doPrint(final PrintStream out) {
 		doPrintLine(out);
 		printComponent(out, "modules", "components", "plugins");

@@ -23,9 +23,10 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks component methods that provide health measurements.
- * Annotated methods are automatically registered as health check suppliers
- * in the analytics manager.
+ * Marks a public method of a component as a health check.
+ * - the node registers a health check definition for the method when it starts
+ * - the name of the method must start with check
+ * - the method must have no parameter and must return a {@link HealthMeasure}
  *
  * @author mlaroche
  */
@@ -33,15 +34,10 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface HealthChecked {
 
-	/**
-	 * Unique identifier for the health check.
-	 * @return Health check name
-	 */
 	String name();
 
 	/**
-	 * Semantic grouping for related health checks.
-	 * @return Feature category
+	 * The group of related health checks, for example database or billing.
 	 */
 	String feature();
 }

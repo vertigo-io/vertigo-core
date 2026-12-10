@@ -24,9 +24,9 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
 /**
- * For ignoring the class with discovery.
- * @author mlaroche
+ * Discovery skips a component class that carries this annotation.
  *
+ * @author mlaroche
  */
 @Retention(RUNTIME)
 @Target(TYPE)

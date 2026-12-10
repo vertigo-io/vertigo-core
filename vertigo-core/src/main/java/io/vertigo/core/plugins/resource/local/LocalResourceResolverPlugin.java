@@ -25,13 +25,12 @@ import io.vertigo.core.impl.resource.ResourceResolverPlugin;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Resolution of URLs related to the local file system.
+ * {@link ResourceResolverPlugin} for the local file system: the file must exist, and the node must be able to read it.
  *
  * @author prahmoune
  */
 public final class LocalResourceResolverPlugin implements ResourceResolverPlugin {
 
-	/** {@inheritDoc} */
 	@Override
 	public URL resolve(final String resource) {
 		Assertion.check().isNotNull(resource);

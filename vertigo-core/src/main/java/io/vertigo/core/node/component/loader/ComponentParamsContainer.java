@@ -30,8 +30,9 @@ import io.vertigo.core.param.Param;
 import io.vertigo.core.param.ParamManager;
 
 /**
- * This container contains params initialized with String.
- * Method getUnusedKeys allows to identify 'phantom' params.
+ * A {@link Container} of the local params of a component, given as strings.
+ * - resolve converts the value to the requested type
+ * - getUnusedKeys gives the params that no injection resolved
  *
  * @author pchretien
  */
@@ -50,7 +51,6 @@ final class ComponentParamsContainer implements Container {
 		unusedKeys = new HashSet<>(params.keySet());
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public boolean contains(final String id) {
 		Assertion.check()
@@ -59,7 +59,6 @@ final class ComponentParamsContainer implements Container {
 		return params.containsKey(id);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public <O> O resolve(final String id, final Class<O> clazz) {
 		Assertion.check()
@@ -68,20 +67,15 @@ final class ComponentParamsContainer implements Container {
 				.isTrue(params.containsKey(id), "param '{0}' of type '{1}' has not be registered.", id, clazz.getSimpleName());
 		//-----
 		unusedKeys.remove(id);
+		// null when the value refers to a global param that does not exist, with no default value
 		return getParam(id).map(p -> p.getValue(clazz)).orElse(null);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Set<String> keySet() {
 		return Collections.unmodifiableSet(params.keySet());
 	}
 
-	/**
-	 * Retrieves a typed parameter by its name.
-	 * @param paramName Name of the parameter
-	 * @return The parameter value
-	 */
 	private Optional<Param> getParam(final String paramName) {
 		Assertion.check()
 				.isNotNull(paramName);
@@ -90,9 +84,6 @@ final class ComponentParamsContainer implements Container {
 		return ParamEnvUtil.getParam(paramName, paramValue, paramManagerOpt);
 	}
 
-	/*
-	 * @return Keys that are not used, allows to identify phantom keys during injection.
-	 */
 	Set<String> getUnusedKeys() {
 		return unusedKeys;
 	}

@@ -23,12 +23,7 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.ListBuilder;
 
 /**
- * Configuration of a module.
- * This config module contains
- *  - config of components
- *  - config of plugins
- *  - config of resources
- *  - params
+ * A named group of components, aspects, amplifier methods and definition providers.
  *
  * @author npiedeloup, pchretien
  */
@@ -63,16 +58,14 @@ public record ModuleConfig(
 	}
 
 	/**
-	 * Static method factory for ModuleConfigBuilder
-	 * @param name Name of the module
-	 * @return ModuleConfigBuilder
+	 * The name "boot" is reserved, in lower or upper case.
 	 */
 	public static ModuleConfigBuilder builder(final String name) {
 		return new ModuleConfigBuilder(name);
 	}
 
 	/**
-	 * @return the list of the component-configs
+	 * Gives the components, plugins, connectors and amplifiers of the module, each with its id.
 	 */
 	public List<CoreComponentConfig> getComponentConfigs() {
 		return new ListBuilder<CoreComponentConfig>()
@@ -84,7 +77,6 @@ public record ModuleConfig(
 	}
 
 	@Override
-	/** {@inheritDoc} */
 	public String toString() {
 		return name;
 	}

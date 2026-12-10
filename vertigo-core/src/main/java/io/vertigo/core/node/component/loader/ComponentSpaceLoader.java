@@ -42,24 +42,20 @@ import io.vertigo.core.node.config.ModuleConfig;
 import io.vertigo.core.param.ParamManager;
 
 /**
- * The componentLoader class defines the way to load the components defined in the config into componentSpace.
+ * Loads the components of the config into the component space, during the boot.
+ * - the loader creates the components of a module in the order of their dependencies
+ * - the loader wraps a component in a proxy when the component has aspects
+ * - a plugin that no component of its module injects makes the boot fail
  *
  * @author pchretien
  */
 public final class ComponentSpaceLoader {
 	private final AspectPlugin aopPlugin;
-	/** Aspects. */
 	private final List<Aspect> aspects = new ArrayList<>();
 
-	/** Proxies. */
 	private final List<AmplifierMethod> proxyMethods = new ArrayList<>();
 	private final ComponentSpaceWritable componentSpaceWritable;
 
-	/**
-	 * Constructor.
-	 *
-	 * @param aopPlugin the plugin which is responsible for the aop strategy
-	 */
 	private ComponentSpaceLoader(final ComponentSpaceWritable componentSpaceWritable, final AspectPlugin aopPlugin) {
 		Assertion.check()
 				.isNotNull(componentSpaceWritable)
@@ -82,9 +78,9 @@ public final class ComponentSpaceLoader {
 	}
 
 	/**
-	 * Add all the components defined in the moduleConfigs into the componentSpace.
-	 *
-	 * @param moduleConfigs the config of the module to add.
+	 * Registers the components, then the aspects and the amplifier methods of each module, in the order of the modules.
+	 * So the aspects and the amplifier methods of a module apply only to the components of the next modules.
+	 * The ParamManager must be a boot component.
 	 */
 	public ComponentSpaceLoader loadAllComponentsAndAspects(final List<ModuleConfig> moduleConfigs) {
 		Assertion.check()
@@ -101,13 +97,6 @@ public final class ComponentSpaceLoader {
 		return this;
 	}
 
-	/**
-	 * registers all the components defined by their configs.
-	 *
-	 * @param paramManagerOpt the optional manager of params
-	 * @param moduleName the name of the module
-	 * @param componentConfigs the configs of the components
-	 */
 	private void registerComponents(final Optional<ParamManager> paramManagerOpt, final String moduleName, final List<CoreComponentConfig> componentConfigs) {
 		Assertion.check()
 				.isNotNull(paramManagerOpt)
@@ -124,47 +113,47 @@ public final class ComponentSpaceLoader {
 
 		//---- No proxy----
 		final DIReactor reactor = new DIReactor();
-		//0. Add the list of ids that are already resolved.
+		//0. Add the ids of the components that are already registered.
 		for (final String id : componentSpaceWritable.keySet()) {
 			reactor.addParent(id);
 		}
-		//Map of components indexed by their id
+		// The configs of the components, amplifiers excluded, by id
 		final Map<String, CoreComponentConfig> componentConfigById = componentConfigs
 				.stream()
 				.filter(componentConfig -> !componentConfig.isAmplifier())
-				//can't use peek (Sonar : peek is for debug purpose)
+				// peek is not used here: Sonar keeps peek for debug.
 				.collect(Collectors.toMap(CoreComponentConfig::getId, Function.identity()));
 
-		componentConfigs.stream()//if we use componentConfigById componentConfig's order may changed
+		componentConfigs.stream()// Use the list, not componentConfigById: the map does not keep the order of the configs.
 				.filter(componentConfig -> !componentConfig.isAmplifier())
 				.forEach(componentConfig -> reactor.addComponent(componentConfig.getId(), componentConfig.getImplClass(), componentConfig.getParams().keySet()));
 
-		//How to find orphan plugins?
+		// To find the orphan plugins, a container records the ids that the injection resolves.
 
 		final List<String> ids = reactor.proceed();
-		//We have the ordered list of ids.
-		//Set up a proxy to count unused plugins
+		// The ids are now in the order of their dependencies.
+		// This container records the used ids.
 		final ComponentUnusedKeysContainer componentProxyContainer = new ComponentUnusedKeysContainer(componentSpaceWritable);
 
 		for (final String id : ids) {
 			final CoreComponentConfig componentConfig = componentConfigById.get(id);
 			if (componentConfig != null) {
-				//If it is a component (including plugin)
+				// A component of this module, plugins included
 
-				// 2.a Create the component with AOP and other options
+				// 2.a Create the component, and wrap it when it has aspects
 				final CoreComponent component = createComponentWithOptions(paramManagerOpt, componentProxyContainer, componentConfig);
 				// 2.b. Register the component
 				componentSpaceWritable.registerComponent(componentConfig.getId(), component);
 			}
 		}
 
-		//--Search for unuseds plugins
+		//--Find the unused plugins
 		final List<String> unusedPluginIds = componentConfigs
 				.stream()
-				//only plugins are considered
+				// Only the plugins
 				.filter(CoreComponentConfig::isPlugin)
 				.map(CoreComponentConfig::getId)
-				//used keys are removed
+				// Remove the used ids
 				.filter(pluginId -> !componentProxyContainer.getUsedKeys().contains(pluginId))
 				.toList();
 
@@ -174,7 +163,7 @@ public final class ComponentSpaceLoader {
 	}
 
 	private void registerAspects(final List<AspectConfig> aspectConfigs) {
-		//. We build then register all the aspects
+		// Create, then register each aspect
 		aspectConfigs
 				.stream()
 				.map(aspectConfig -> createAspect(componentSpaceWritable, aspectConfig))
@@ -189,7 +178,7 @@ public final class ComponentSpaceLoader {
 	}
 
 	private static Aspect createAspect(final Container container, final AspectConfig aspectConfig) {
-		// Create the component instance
+		// Create the aspect
 		final Aspect aspect = DIInjector.newInstance(aspectConfig.aspectClass(), container);
 		//---
 		Assertion.check()
@@ -198,7 +187,7 @@ public final class ComponentSpaceLoader {
 	}
 
 	private static AmplifierMethod createAmplifierMethod(final Container container, final AmplifierMethodConfig proxyMethodConfig) {
-		// Create the component instance
+		// Create the amplifier method
 		final AmplifierMethod amplifierMethod = DIInjector.newInstance(proxyMethodConfig.amplifierMethodClass(), container);
 		//---
 		Assertion.check()
@@ -229,7 +218,7 @@ public final class ComponentSpaceLoader {
 	}
 
 	private <C extends CoreComponent> C injectAspects(final C instance, final Class<? extends CoreComponent> implClass) {
-		//2. AOP , a new instance is created when aspects are injected in the previous instance
+		//2. When the component has aspects, the AspectPlugin wraps the instance in a new proxy
 		final Map<Method, List<Aspect>> joinPoints = ComponentAspectUtil.createAspectsByMethod(implClass, aspects);
 		if (!joinPoints.isEmpty()) {
 			return aopPlugin.wrap(instance, joinPoints);
@@ -251,10 +240,10 @@ public final class ComponentSpaceLoader {
 		Assertion.check().isFalse(componentConfig.isAmplifier(),
 				"a no-amplifier component is expected");
 		//---
-		// 1. An instance is created
+		// 1. Create the instance
 		final CoreComponent instance = createInstance(componentContainer, paramManagerOpt, componentConfig);
 
-		//2. AOP , a new instance is created when aspects are injected in the previous instance
+		//2. When the component has aspects, the AspectPlugin wraps the instance in a new proxy
 		return injectAspects(instance, componentConfig.getImplClass());
 	}
 
@@ -264,10 +253,10 @@ public final class ComponentSpaceLoader {
 		Assertion.check()
 				.isTrue(coreComponentConfig.isAmplifier(), "an amplifier component is expected");
 		//---
-		//1. AOP : finds all aspects
+		//1. Find the aspects of each method
 		final Map<Method, List<Aspect>> aspectsByMethod = ComponentAspectUtil.createAspectsByMethod(coreComponentConfig.getApiClass().get(), aspects);
 
-		// 2. An instance is created and all aspects are injected
+		// 2. Create the proxy, with the aspects and the amplifier methods
 		return AmplifierFactory.createAmplifier(
 				(Class<? extends Amplifier>) coreComponentConfig.getApiClass().get(),
 				proxyMethods,
@@ -275,13 +264,10 @@ public final class ComponentSpaceLoader {
 	}
 
 	/**
-	 * Creates a component that use the injector but adds params support.
+	 * Creates an instance, then injects the components of the container and the local params.
+	 * A local param that the instance does not use makes the call fail.
 	 *
-	 * @param clazz the clazz of the object to create
-	 * @param container the container of the known components
-	 * @param paramManagerOpt the optional ParamManager needed to use global params resolution
-	 * @param params the local params
-	 * @return the component created
+	 * @param paramManagerOpt the ParamManager that resolves the global params, when it exists
 	 */
 	public static <T> T createInstance(
 			final Class<T> clazz,
@@ -301,6 +287,10 @@ public final class ComponentSpaceLoader {
 		return component;
 	}
 
+	/**
+	 * Injects the fields of an existing instance.
+	 * Unlike {@link #createInstance(Class, Container, Optional, Map)}, an unused local param does not make the call fail.
+	 */
 	public static void injectMembers(
 			final Object instance,
 			final Container container,
@@ -317,6 +307,9 @@ public final class ComponentSpaceLoader {
 		DIInjector.injectMembers(instance, dualContainer);
 	}
 
+	/**
+	 * Closes the registration: a later registration of a component fails.
+	 */
 	public void endLoading() {
 		componentSpaceWritable.closeRegistration();
 	}

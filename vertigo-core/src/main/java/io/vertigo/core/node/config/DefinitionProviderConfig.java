@@ -24,6 +24,8 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.definition.DefinitionProvider;
 
 /**
+ * When the node starts, it creates the definition provider with these params, then gives it each resource.
+ *
  * @author mlaroche
  */
 public record DefinitionProviderConfig(
@@ -41,11 +43,6 @@ public record DefinitionProviderConfig(
 		definitionResourceConfigs = List.copyOf(definitionResourceConfigs);
 	}
 
-	/**
-	 * Static method factory for DefinitionProviderConfigBuilder
-	 * @param definitionProviderClass the class of the definitionProvider
-	 * @return ComponentConfigBuilder
-	 */
 	public static DefinitionProviderConfigBuilder builder(final Class<? extends DefinitionProvider> definitionProviderClass) {
 		return new DefinitionProviderConfigBuilder(definitionProviderClass);
 	}

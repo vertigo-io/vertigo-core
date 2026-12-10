@@ -31,9 +31,6 @@ import io.vertigo.core.analytics.metric.data.SystemMetricsProvider;
 import io.vertigo.core.node.config.ModuleConfig;
 import io.vertigo.core.node.config.NodeConfig;
 
-/**
- * @author mlaroche
- */
 public final class MetricAnalyticsTest extends AbstractTestCaseJU5 {
 
 	@Override

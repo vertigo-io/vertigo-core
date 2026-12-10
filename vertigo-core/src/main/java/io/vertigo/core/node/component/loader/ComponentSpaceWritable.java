@@ -34,31 +34,19 @@ import io.vertigo.core.node.component.CoreComponent;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * Centralized access to components and plugins.
- *
- * Components and their initializers are instantiated by injection of:
- *  - parameters declared at the component scope,
- *  - other components.
- *
- * Plugins are instantiated by injection of:
- *  - parameters declared at the plugin scope,
- *  - other components.
- *
- * A plugin cannot be injected into another plugin; it can only be injected into THE component it is intended for.
- * Components (avoiding cyclic dependencies) can be injected into components, plugins and initializers.
+ * Default {@link ComponentSpace}: {@link ComponentSpaceLoader} registers the components during the boot, then the registration closes.
+ * - contains and resolve change the first letter of the id to lower case
+ * - start starts the components in the order of registration
+ * - stop stops the started components in the reverse order, then removes all the components
  *
  * @author pchretien
  */
 public final class ComponentSpaceWritable implements ComponentSpace, Activeable {
 
 	private static final Logger LOGGER = LogManager.getLogger(ComponentSpaceWritable.class);
-	/**
-	 * Components (sorted by creation)
-	 */
+	// A LinkedHashMap keeps the order of registration, which is also the order of start.
 	private final Map<String, CoreComponent> components = new LinkedHashMap<>();
-	/**
-	 * Started components are sublist of components.values(). They are added after the start call of a component.
-	 */
+	// A component goes in this list before its start, so stop also runs on a component whose start failed.
 	private final List<CoreComponent> startedComponents = new ArrayList<>();
 	private final AtomicBoolean locked = new AtomicBoolean(false);
 
@@ -66,13 +54,11 @@ public final class ComponentSpaceWritable implements ComponentSpace, Activeable 
 		super();
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void start() {
 		startComponents();
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void stop() {
 		stopComponents();
@@ -80,9 +66,8 @@ public final class ComponentSpaceWritable implements ComponentSpace, Activeable 
 	}
 
 	/**
-	 * Register a component with its id.
-	 * @param componentId id of the component
-	 * @param component instance of the component
+	 * Fails after the end of the registration.
+	 * Fails when the id is already registered.
 	 */
 	void registerComponent(final String componentId, final CoreComponent component) {
 		Assertion.check()
@@ -95,7 +80,6 @@ public final class ComponentSpaceWritable implements ComponentSpace, Activeable 
 				.isNull(previous, "component '{0}' already registered", componentId);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public boolean contains(final String id) {
 		Assertion.check().isNotBlank(id);
@@ -104,7 +88,6 @@ public final class ComponentSpaceWritable implements ComponentSpace, Activeable 
 		return components.containsKey(normalizedId);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public <C> C resolve(final String id, final Class<C> componentClass) {
 		Assertion.check()
@@ -117,7 +100,6 @@ public final class ComponentSpaceWritable implements ComponentSpace, Activeable 
 		return componentClass.cast(components.get(normalizedId));
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Set<String> keySet() {
 		return components.keySet();
@@ -147,9 +129,9 @@ public final class ComponentSpaceWritable implements ComponentSpace, Activeable 
 	}
 
 	private void stopComponents() {
-		/* Stop all managers.*/
-		//Stop in reverse order of registration.
-		//Only stop components that were actually started.
+		/* Stop all the components. */
+		// Stop in the reverse order of registration.
+		// Stop only the components that were started.
 		final List<CoreComponent> reversedComponents = new ArrayList<>(startedComponents);
 		java.util.Collections.reverse(reversedComponents);
 
@@ -163,11 +145,10 @@ public final class ComponentSpaceWritable implements ComponentSpace, Activeable 
 	}
 
 	/**
-	 * Close registration of components.
-	 * After calling this method no more components are added to the componentSpace.
+	 * After this call, a registration of a component fails.
 	 */
 	void closeRegistration() {
-		//registration is now closed.
+		// The registration is now closed.
 		locked.set(true);
 	}
 }

@@ -26,9 +26,7 @@ import io.vertigo.core.node.config.Features;
 import io.vertigo.core.param.Param;
 
 /**
- * A feature for the Bio Module.
- * @author mlaroche
- *
+ * The features that the yaml files of {@link YamlAppConfigTest} use.
  */
 public class YamlBioFeatures extends Features {
 

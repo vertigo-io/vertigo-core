@@ -27,7 +27,10 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.param.Param;
 
 /**
- * @author  pchretien
+ * Collects the params of an XML config file during the SAX parse.
+ * - the handler trims the names and the values
+ *
+ * @author pchretien
  */
 final class XmlConfigHandler extends DefaultHandler {
 	enum TagName {

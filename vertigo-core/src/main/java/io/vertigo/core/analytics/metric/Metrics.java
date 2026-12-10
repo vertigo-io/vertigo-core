@@ -23,8 +23,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * This annotation must be added on each method of a component.
- * This method is automatically registered in the analyticsManager as a metrics supplier .
+ * Marks a public method of a component as a metric supplier.
+ * - the node registers a metric definition for the method when it starts
+ * - the method must have no parameter and must return a List of {@link Metric}
  *
  * @author mlaroche
  */

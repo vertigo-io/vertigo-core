@@ -22,47 +22,16 @@ import java.util.Optional;
 import io.vertigo.core.node.component.Manager;
 
 /**
- * Manager interface for application configuration.
+ * Gives the params of the node from their names, as in server.host.
  *
- * The configuration consists of a list of parameters, each identified by a name.
- * Parameter names are camelCase and contain only letters and digits, with dots as separators.
- *
- * The parameters can be of three types:
- * - boolean
- * - String
- * - int
- *
- * Example in JSON:
- *
- * {
- *  "server.host" : "wiki",
- *  "server.port" : "5455",
- *  "maxUsers"  :"10"
- * }
- *
- * Example usage:
- *
- * getStringValue("server.host") // Returns "wiki"
- * getStringValue("host") // Throws an error
- *
- * @author: pchretien, npiedeloup, prahmoune
- *
- * @see Param
+ * @author pchretien, npiedeloup, prahmoune
  */
 public interface ParamManager extends Manager {
 	/**
-     * Returns the value for a parameter identified by its name.
-     *
-     * @param paramName the name of the parameter
-     * @return the value of the parameter
-     */
+	 * The param must exist: else the method throws an exception.
+	 * Use {@link #getOptionalParam(String)} for a param that can be absent.
+	 */
 	Param getParam(String paramName);
 
-	/**
-     * Returns the optional value for a parameter, which may be present or not, identified by its name.
-     *
-     * @param paramName the name of the parameter
-     * @return the optional value of the parameter
-     */
 	Optional<Param> getOptionalParam(String paramName);
 }

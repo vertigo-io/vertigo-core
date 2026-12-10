@@ -22,28 +22,14 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Core interface for handling data streams with automatic resource management.
- * Provides a unified approach for:
- * - Converting between stream and byte array representations
- * - Managing stream resources safely
- * - Supporting both reading and buffering operations
- * - Ensuring proper cleanup of system resources
+ * A content in bytes, which the client can read more than once.
  *
- * Implementations should ensure proper resource cleanup through try-with-resources.
- *
- * @author  pchretien
+ * @author pchretien
  */
 public interface DataStream {
 	/**
-	 * Returns the stream content as a byte array.
-	 * Automatically manages resource lifecycle:
-	 * - Creates input stream
-	 * - Buffers content efficiently
-	 * - Ensures proper cleanup
-	 * Uses a 16KB buffer for optimal performance.
-	 *
-	 * @return Content as byte array
-	 * @throws WrappedException if an I/O error occurs during reading
+	 * Reads the whole content into memory, then closes the stream.
+	 * Throws a WrappedException when an I/O error occurs.
 	 */
 	default byte[] getBytes() {
 		try (
@@ -62,12 +48,9 @@ public interface DataStream {
 	}
 
 	/**
-	 * Creates a new input stream for reading the data content.
-	 * Each call returns a fresh stream instance that must be closed after use.
-	 * Callers should use try-with-resources to ensure proper cleanup.
+	 * Creates a new stream on each call. The client must close it.
 	 *
-	 * @return New input stream instance for reading data
-	 * @throws IOException If stream creation fails
+	 * @throws IOException when the stream cannot be created
 	 */
 	InputStream createInputStream() throws IOException;
 }

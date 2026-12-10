@@ -29,6 +29,13 @@ import io.vertigo.core.node.definition.DefinitionSpace;
 import io.vertigo.core.node.definition.SimpleDefinitionProvider;
 import io.vertigo.core.param.ParamValue;
 
+/**
+ * Registers a {@link LocaleResourceDefinition} for each enum that implements {@link LocaleMessageKey}.
+ * - the param package gives the root package of the scan
+ * - the scan also covers the subpackages
+ *
+ * @author pchretien
+ */
 public final class LocaleDefinitionProvider implements SimpleDefinitionProvider {
 
 	private final String packageName;

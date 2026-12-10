@@ -27,17 +27,15 @@ import io.vertigo.core.node.component.aspect.AspectMethodInvocation;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * Component performance interceptor.
+ * Runs each call of a method marked with {@link Trace} in a trace of the {@link AnalyticsManager}.
+ * - the annotation of the method has priority over the annotation of its class
+ * - a blank name in the annotation gives this span name: the simple name of the declaring class, then ::, then the name of the method
  *
  * @author jmforhan
  */
 public final class TraceAspect implements Aspect {
 	private final AnalyticsManager analyticsManager;
 
-	/**
-	 * Constructor.
-	 * @param analyticsManager the component responsible of managing analytics
-	 */
 	@Inject
 	public TraceAspect(final AnalyticsManager analyticsManager) {
 		Assertion.check().isNotNull(analyticsManager);
@@ -45,16 +43,14 @@ public final class TraceAspect implements Aspect {
 		this.analyticsManager = analyticsManager;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Class<Trace> getAnnotationType() {
 		return Trace.class;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Object invoke(final Object[] args, final AspectMethodInvocation invocation) {
-		//Aspect must be declared on methods or on the class.
+		//the annotation of the method has priority over the annotation of the class
 		final Trace analytics = invocation.getMethod().getAnnotation(Trace.class) == null ? invocation.getMethod().getDeclaringClass().getAnnotation(Trace.class)
 				: invocation.getMethod().getAnnotation(Trace.class);
 

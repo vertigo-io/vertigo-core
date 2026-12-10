@@ -20,31 +20,18 @@ package io.vertigo.core.node.component;
 import java.util.Set;
 
 /**
- * The Container interface defines a universal container for the components.
- * Each component is identified by an id.
+ * A set of components or params, each one with its id, that the injection uses.
  *
  * @author pchretien
  */
 public interface Container {
 
-	/**
-	 * Returns true if this container contains the specified component
-	 * @param id Id of the component
-	 * @return true if the component is already registered.
-	 */
 	boolean contains(final String id);
 
 	/**
-	 * Resolve a component from its id and class.
-	 * @param id Id of the component
-	 * @param componentClass Type of the component
-	 * @return Component
+	 * Fails when the id is unknown.
 	 */
 	<T> T resolve(final String id, final Class<T> componentClass);
 
-	/**
-	 * Returns the list of the ids of the components managed in this container.
-	 * @return list of ids
-	 */
 	Set<String> keySet();
 }

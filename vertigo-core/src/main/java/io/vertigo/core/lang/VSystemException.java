@@ -20,34 +20,19 @@ package io.vertigo.core.lang;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * Runtime exception for system-level errors in Vertigo.
- * Features:
- * - Message formatting with parameters
- * - Exception chaining with cause preservation
- * - No stack trace manipulation
- * 
- * Used for technical errors that should trigger immediate system attention.
+ * An unchecked exception for a technical error.
+ * - the message is a {@link StringUtil#format} pattern: {0} is the first argument
+ * - for an error that the end user sees, use {@link VUserException}
  *
  * @author fconstantin, pchretien, npiedeloup
  */
 public class VSystemException extends RuntimeException {
 	private static final long serialVersionUID = 8367574550413643134L;
 
-	/**
-	 * Constructor.
-	 * @param msg  the message
-	 * @param params the params
-	 */
 	public VSystemException(final String msg, final Object... params) {
 		super(StringUtil.format(msg, params));
 	}
 
-	/**
-	 * Constructor.
-	 * @param e the cause exception
-	 * @param msg  the message
-	 * @param params the params
-	 */
 	public VSystemException(final Exception e, final String msg, final Object... params) {
 		super(StringUtil.format(msg, params), e);
 	}

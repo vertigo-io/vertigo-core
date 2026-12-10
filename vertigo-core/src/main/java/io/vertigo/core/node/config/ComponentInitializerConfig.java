@@ -21,10 +21,11 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.component.ComponentInitializer;
 
 /**
- * Configuration of an initializer.
- * @author pchretien
+ * - the node creates the initializer and calls its init method after it starts all the components
+ * - the node does not register the initializer in the component space
+ * - the node refuses an initializer that is Activeable
  *
- * @param componentInitializerClass Component initializer class
+ * @author pchretien
  */
 public record ComponentInitializerConfig(Class<? extends ComponentInitializer> componentInitializerClass) {
 

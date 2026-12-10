@@ -25,6 +25,11 @@ import io.vertigo.core.node.Node;
 import io.vertigo.core.node.component.Activeable;
 import io.vertigo.core.node.component.loader.ComponentSpaceLoader;
 
+/**
+ * Injects the components of the current node into an object that the node does not manage.
+ *
+ * @author pchretien
+ */
 public final class InjectorUtil {
 
 	private InjectorUtil() {
@@ -32,11 +37,9 @@ public final class InjectorUtil {
 	}
 
 	/**
-	 * Creates an new object instance of the given class and inject dependencies using the current App ComponentSpace as container.
-	 * This created object is not registered in the ComponentSpace.
-	 * Therefore the clazz cannot implement the interface Activeable because the lifecycle of this component is not handled by Vertigo.
-	 * @param clazz the clazz of the object your want to create with it's member injected.
-	 * @return the newly created object.
+	 * Creates an instance of clazz and injects into it the components of the component space of the current node.
+	 * The node does not register this instance, so clazz must not implement {@link Activeable}.
+	 * Throws a NullPointerException when no node is started.
 	 */
 	public static <T> T newInstance(final Class<T> clazz) {
 		Assertion.check()
@@ -51,8 +54,8 @@ public final class InjectorUtil {
 	}
 
 	/**
-	 * Inject dependencies in the instance using the current App ComponentSpace as container.
-	 * @param instance the object your want to get it's member injected.
+	 * Injects the components of the component space of the current node into the fields that carry the Inject annotation.
+	 * Throws a NullPointerException when no node is started.
 	 */
 	public static void injectMembers(final Object instance) {
 		Assertion.check()

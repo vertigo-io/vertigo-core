@@ -22,57 +22,41 @@ import java.lang.reflect.InvocationTargetException;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * Exception wrapper for converting checked exceptions to unchecked.
- * Features:
- * - Preserves original stack trace
- * - Handles InvocationTargetException unwrapping
- * - Supports custom error messages
- * - Maintains existing RuntimeExceptions
- * 
- * Used to simplify exception handling while preserving error context.
+ * An unchecked exception that wraps a checked exception, its cause.
  *
  * @author npiedeloup
  */
 public final class WrappedException extends RuntimeException {
 	private static final long serialVersionUID = 2209962160725174080L;
 
-	/**
-	 * Constructor.
-	 * 
-	 * @param message Context message
-	 * @param cause Original exception
-	 */
 	private WrappedException(final String message, final Throwable cause) {
 		super(message, cause);
 	}
 
 	/**
-	 * Wraps any exception into a RuntimeException.
-	 * Preserves original exception if already unchecked.
-	 *
-	 * @param th Original exception
-	 * @return RuntimeException wrapper
+	 * Always throws, and never returns: the caller writes throw WrappedException.wrap(e).
+	 * - an InvocationTargetException is replaced by its target exception
+	 * - a RuntimeException or an Error is thrown as it is
+	 * - a checked exception is wrapped in a new WrappedException, with the same message
 	 */
 	public static RuntimeException wrap(final Throwable th) {
 		return wrap(th, null);
 	}
 
 	/**
-	 * Wraps any exception into a RuntimeException with custom message.
-	 * Preserves original exception if already unchecked.
+	 * Same as {@link #wrap(Throwable)}, with a message that gives the context.
+	 * - a checked exception is wrapped in a new WrappedException, with this message
+	 * - a RuntimeException or an Error gets this message in a suppressed {@link VSystemException}
 	 *
-	 * @param th Original exception
-	 * @param msg Custom message
-	 * @param params Message parameters
-	 * @return RuntimeException wrapper
+	 * @param msg a {@link StringUtil#format} pattern, or null or blank to keep the message of th
 	 */
 	public static RuntimeException wrap(final Throwable th, final String msg, final Object... params) {
 		final Throwable t = th instanceof final InvocationTargetException ite
 				? ite.getTargetException()
 				: th;
 
-		//WrapExceptions are used to wrap unknown exceptions; the message can be null.
-		//But we check a dev's exception have got a message, so in this api (with just th) we send "no message provided" if message is null
+		//The message of an unknown exception can be null.
+		//Without a custom message, the new exception keeps the message of the cause, even when it is null.
 		var hasCustomMessage = !StringUtil.isBlank(msg);
 		final String message = hasCustomMessage ? StringUtil.format(msg, params) : t.getMessage();
 
@@ -91,11 +75,6 @@ public final class WrappedException extends RuntimeException {
 		throw new WrappedException(message, t);
 	}
 
-	/**
-	 * Retrieves the original wrapped exception.
-	 * 
-	 * @return Original exception
-	 */
 	public Throwable unwrap() {
 		return getCause();
 	}

@@ -35,9 +35,6 @@ ClassUtil * vertigo - simple java starter
  */
 package io.vertigo.core.util.data;
 
-/**
- * @author mlaroche
- */
 public class SD {
 
 	public SD() {

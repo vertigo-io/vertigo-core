@@ -21,30 +21,20 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Fluent builder for Map construction.
- * Provides type-safe map creation with various put operations and validation:
- * - Required values (put)
- * - Optional values (putNullable)
- * - Duplicate key check (putCheckKeyNotExists)
- * - Bulk insertion (putAll)
- * Can create immutable maps using unmodifiable().
+ * Builds a Map step by step.
+ * - a null key throws a NullPointerException
+ * - a null value throws a NullPointerException, except with putNullable
+ * - build() can make the map unmodifiable
  *
  * @author pchretien
- * @param <K> Type of keys
- * @param <V> Type of mapped values
  */
 public final class MapBuilder<K, V> implements Builder<Map<K, V>> {
 	private final Map<K, V> myMap = new HashMap<>();
 	private boolean unmodifiable;
 
 	/**
-	 * Adds a key-value pair with duplicate key check.
-	 * Ensures no existing value for the key.
-	 *
-	 * @param key Key to add
-	 * @param value Non-null value to associate
-	 * @return Current builder for chaining
-	 * @throws IllegalArgumentException if key already exists
+	 * Throws an IllegalArgumentException when the key is already in the map.
+	 * The map then keeps the new value.
 	 */
 	public MapBuilder<K, V> putCheckKeyNotExists(final K key, final V value) {
 		Assertion.check()
@@ -57,13 +47,6 @@ public final class MapBuilder<K, V> implements Builder<Map<K, V>> {
 		return this;
 	}
 
-	/**
-	 * Adds all entries from another map.
-	 * All values must be non-null.
-	 *
-	 * @param map Source map to copy from
-	 * @return Current builder for chaining
-	 */
 	public MapBuilder<K, V> putAll(final Map<K, V> map) {
 		Assertion.check()
 				.isNotNull(map, "map cannot be null");
@@ -72,14 +55,6 @@ public final class MapBuilder<K, V> implements Builder<Map<K, V>> {
 		return this;
 	}
 
-	/**
-	 * Adds a required key-value pair.
-	 * Both key and value must be non-null.
-	 *
-	 * @param key Key to add
-	 * @param value Non-null value to associate
-	 * @return Current builder for chaining
-	 */
 	public MapBuilder<K, V> put(final K key, final V value) {
 		Assertion.check()
 				.isNotNull(key, "key cannot be null")
@@ -90,12 +65,7 @@ public final class MapBuilder<K, V> implements Builder<Map<K, V>> {
 	}
 
 	/**
-	 * Adds an optional key-value pair.
-	 * Only adds if value is non-null.
-	 *
-	 * @param key Key to add
-	 * @param value Value to associate (may be null)
-	 * @return Current builder for chaining
+	 * Does nothing when value is null.
 	 */
 	public MapBuilder<K, V> putNullable(final K key, final V value) {
 		Assertion.check()
@@ -108,22 +78,14 @@ public final class MapBuilder<K, V> implements Builder<Map<K, V>> {
 	}
 
 	/**
-	 * Makes the resulting map unmodifiable.
-	 * Creates defensive copy on build.
-	 *
-	 * @return Current builder for chaining
+	 * build() then returns an unmodifiable copy.
+	 * Without this call, build() returns the map of the builder itself.
 	 */
 	public MapBuilder<K, V> unmodifiable() {
 		unmodifiable = true;
 		return this;
 	}
 
-	/**
-	 * Creates the final map.
-	 * Returns unmodifiable copy if requested.
-	 *
-	 * @return Built map instance
-	 */
 	@Override
 	public Map<K, V> build() {
 		return unmodifiable ? Map.copyOf(myMap) : myMap;

@@ -23,8 +23,13 @@ import io.vertigo.core.node.component.Plugin;
 import io.vertigo.core.param.Param;
 
 /**
- * Defines a module by its features.
+ * The base class of a module made of features, that a YAML config can declare.
+ * - each method annotated with {@link Feature} adds one feature to the module
+ * - to appear in a YAML config, the subclass needs a public constructor without argument
+ *
  * @author pchretien
+ *
+ * @param <F> the type of the subclass, that addPlugin returns
  */
 public abstract class Features<F> implements Builder<ModuleConfig> {
 	private final ModuleConfigBuilder moduleConfigBuilder;
@@ -33,6 +38,9 @@ public abstract class Features<F> implements Builder<ModuleConfig> {
 		moduleConfigBuilder = ModuleConfig.builder(name);
 	}
 
+	/**
+	 * Adds what the module always contains, whatever the features. Each call to build calls it.
+	 */
 	protected abstract void buildFeatures();
 
 	protected final ModuleConfigBuilder getModuleConfigBuilder() {

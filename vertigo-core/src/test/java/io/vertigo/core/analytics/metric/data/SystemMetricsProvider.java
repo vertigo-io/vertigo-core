@@ -31,18 +31,10 @@ import io.vertigo.core.analytics.metric.Metrics;
 import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.component.Component;
 
-/**
- * Composant to provide Metrics about system
- *
- * @author mlaroche
- */
 public final class SystemMetricsProvider implements Component {
 
 	private static final String SYSTEM_TOPIC = "system";
 
-	/**
-	 * Constructor.
-	 */
 	@Inject
 	public SystemMetricsProvider() {
 		//

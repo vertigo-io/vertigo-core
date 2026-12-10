@@ -29,7 +29,12 @@ import io.vertigo.core.analytics.trace.Tracer;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Utility class for providing Tracer instances.
+ * Keeps a stack of open tracers for each thread.
+ * - a new trace on a thread with an open trace makes a child span
+ * - a thread can have at most 100 open tracers
+ * - each new tracer gets the context tags of its thread
+ *
+ * @author pchretien
  */
 public final class TracerProviderUtil {
 
@@ -37,24 +42,17 @@ public final class TracerProviderUtil {
 		//private
 	}
 
-	/**
-	 * Process bound to the current thread. The process receives notifications from probes placed in the application code
-	 * during the processing of a request (thread).
-	 */
+	// the open tracers of the current thread: the last one is the current tracer
 	private static final ThreadLocal<Stack<TracerImpl>> THREAD_LOCAL_PROCESS = new ThreadLocal<>();
 
-	/**
-	 * Analytics Process Tags Context bound to the current thread.
-	 */
+	// the context tags of the current thread: each new tracer of the thread gets them
 	private static final ThreadLocal<Map<String, String>> THREAD_LOCAL_PROCESS_CONTEXT = new ThreadLocal<>();
 
 	/**
-	 * Traces the execution of a block of code.
+	 * Runs the consumer in a new tracer, then closes the tracer.
+	 * If the consumer throws an exception, the method marks the span as failed and throws the exception again.
 	 *
-	 * @param category the category of the trace
-	 * @param name the name of the trace
-	 * @param consumer the block of code to trace
-	 * @param onCloseConsumer the action to perform when the trace is closed
+	 * @param onCloseConsumer gets the span when it ends, if it is a root span
 	 */
 	public static void trace(final String category, final String name, final Consumer<Tracer> consumer, final Consumer<TraceSpan> onCloseConsumer) {
 		Assertion.check()
@@ -75,13 +73,7 @@ public final class TracerProviderUtil {
 	}
 
 	/**
-	 * Traces the execution of a block of code and returns a result.
-	 *
-	 * @param category the category of the trace
-	 * @param name the name of the trace
-	 * @param function the block of code to trace
-	 * @param onCloseConsumer the action to perform when the trace is closed
-	 * @return the result of the function
+	 * Same as {@link #trace}, but returns the result of the function.
 	 */
 	public static <O> O traceWithReturn(final String category, final String name, final Function<Tracer, O> function, final Consumer<TraceSpan> onCloseConsumer) {
 		Assertion.check()
@@ -103,15 +95,16 @@ public final class TracerProviderUtil {
 	}
 
 	/**
-	 * Returns the current Tracer instance, if one exists.
-	 *
-	 * @return an Optional containing the current Tracer, or an empty Optional if none exists
+	 * @return the last open tracer of the current thread, or empty if no trace is open
 	 */
 	public static Optional<Tracer> getCurrentTracer() {
-		// When collect feature is enabled
 		return doGetCurrentTracer().map(Function.identity()); // convert impl to api
 	}
 
+	/**
+	 * Each tracer that starts later on the current thread gets this tag.
+	 * The tag stays until {@link #clearContextTags()}.
+	 */
 	public static void addContextTag(final String key, final String value) {
 		Assertion.check()
 				.isNotBlank(key)
@@ -157,7 +150,7 @@ public final class TracerProviderUtil {
 		final TracerImpl analyticsTracer = new TracerImpl(category, name, onCloseConsumer, TracerProviderUtil::removeCurrentAndGetParentTracer);
 		push(analyticsTracer);
 
-		// Add context tags to the new tracer
+		// add the context tags to the new tracer
 		if (THREAD_LOCAL_PROCESS_CONTEXT.get() != null) {
 			THREAD_LOCAL_PROCESS_CONTEXT.get().forEach(analyticsTracer::setTag);
 		}

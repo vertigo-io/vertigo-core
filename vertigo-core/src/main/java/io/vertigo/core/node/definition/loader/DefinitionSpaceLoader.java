@@ -32,8 +32,9 @@ import io.vertigo.core.node.definition.DefinitionProvider;
 import io.vertigo.core.node.definition.DefinitionSupplier;
 
 /**
- * A DefinitionLoader uses all the DefinitionProviders of all the modules to register all definitions at once at the beginning.
- * Use DynamoDefinitionProvider to use the DSL.
+ * Loads the definitions into the definition space, during the boot.
+ * - first the definition providers that the modules declare, module by module
+ * - then the components that implement {@link DefinitionProvider}
  *
  * @author pchretien
  */
@@ -41,18 +42,10 @@ public final class DefinitionSpaceLoader {
 	private final DefinitionSpaceWritable definitionSpaceWritable;
 	private final ComponentSpace componentSpace;
 
-	/**
-	 * Loader of definitions
-	 * @param componentSpace the componentSpace
-	 */
 	public static DefinitionSpaceLoader startLoading(final DefinitionSpaceWritable definitionSpaceWritable, final ComponentSpace componentSpace) {
 		return new DefinitionSpaceLoader(definitionSpaceWritable, componentSpace);
 	}
 
-	/**
-	 * Loader of definitions
-	 * @param componentSpace the componentSpace
-	 */
 	private DefinitionSpaceLoader(final DefinitionSpaceWritable definitionSpaceWritable, final ComponentSpace componentSpace) {
 		Assertion.check()
 				.isNotNull(definitionSpaceWritable)
@@ -63,10 +56,8 @@ public final class DefinitionSpaceLoader {
 	}
 
 	/**
-	 * Inject all the definition of the modules.
-	 *
-	 * @param moduleConfigs module configs
-	 * @return a stream of definitions
+	 * Creates the definition providers of each module, then registers the definitions that they give.
+	 * A definition provider can inject the components and receive params.
 	 */
 	public DefinitionSpaceLoader loadDefinitions(final List<ModuleConfig> moduleConfigs) {
 		Assertion.check()
@@ -82,7 +73,7 @@ public final class DefinitionSpaceLoader {
 	}
 
 	/**
-	 * Inject all the definitions provided by components.
+	 * Registers the definitions of each component that implements {@link DefinitionProvider}, in the order of registration of the components.
 	 */
 	public DefinitionSpaceLoader loadDefinitionsFromComponents() {
 		//--
@@ -114,6 +105,9 @@ public final class DefinitionSpaceLoader {
 		return definitionProvider;
 	}
 
+	/**
+	 * Closes the registration: a later registration of a definition fails.
+	 */
 	public void endLoading() {
 		definitionSpaceWritable.closeRegistration();
 	}

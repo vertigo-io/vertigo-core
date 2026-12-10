@@ -40,11 +40,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- *  Assertion.
- *
- * @author pchretien
- */
 public final class AssertionTest {
 	@Test
 	public void testCheckNotNull() {

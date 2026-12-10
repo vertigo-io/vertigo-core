@@ -41,14 +41,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 /**
- * Tests for {@link SerializableParameterizedType}.
- *
- * Verifies:
- * - Java serialization round-trip (required for BerkeleyDB KV store)
- * - Gson fromJson/toJson compatibility (must behave identically to Gson's native Type)
- * - equals/hashCode/toString contract
- *
- * @author npiedeloup
+ * Unlike the ParameterizedType of Gson, a {@link SerializableParameterizedType} is Serializable.
  */
 final class SerializableParameterizedTypeTest {
 
@@ -82,12 +75,11 @@ final class SerializableParameterizedTypeTest {
 
 	@Test
 	void testFromConstructor() {
-		// Gson TypeToken produces a non-serializable ParameterizedType
+		// Gson TypeToken gives a ParameterizedType that is not Serializable
 		final Type gsonType = TypeToken.getParameterized(ArrayList.class, String.class).getType();
 		assertTrue(gsonType instanceof ParameterizedType);
 		assertFalse(gsonType instanceof Serializable, "Gson's native Type should NOT be Serializable");
 
-		// Wrap it
 		final ParameterizedType wrapped = SerializableParameterizedType.from((ParameterizedType) gsonType);
 
 		assertEquals(ArrayList.class, wrapped.getRawType());
@@ -103,7 +95,6 @@ final class SerializableParameterizedTypeTest {
 	void testJavaSerializationRoundTrip() {
 		final SerializableParameterizedType original = SerializableParameterizedType.of(ArrayList.class, String.class);
 
-		// Serialize → bytes → deserialize
 		final byte[] bytes = serializeToBytes(original);
 		final ParameterizedType deserialized = (ParameterizedType) deserializeFromBytes(bytes);
 
@@ -113,7 +104,7 @@ final class SerializableParameterizedTypeTest {
 
 	@Test
 	void testJavaSerializationRoundTripFromGsonType() {
-		// Simulate the ViewContextMap use case: Gson TypeToken → wrap → serialize → deserialize
+		// the case of ViewContextMap: wrap a Gson type, serialize it, then read it back
 		final Type gsonType = TypeToken.getParameterized(ArrayList.class, Integer.class).getType();
 		final SerializableParameterizedType wrapped = SerializableParameterizedType.from((ParameterizedType) gsonType);
 
@@ -177,7 +168,7 @@ final class SerializableParameterizedTypeTest {
 		final List<String> list = Arrays.asList("x", "y");
 
 		final String json = gson.toJson(list, type);
-		// Gson default (no pretty printing) produces compact JSON without spaces
+		// by default, Gson writes compact JSON, without spaces
 		assertEquals("[\"x\",\"y\"]", json);
 	}
 
@@ -235,7 +226,7 @@ final class SerializableParameterizedTypeTest {
 		final Type[] args = type.getActualTypeArguments();
 
 		assertSame(String.class, args[0]);
-		// Mutating returned array should not affect internal state
+		// a change to the returned array must not change the type
 		args[0] = Integer.class;
 		assertSame(String.class, type.getActualTypeArguments()[0],
 				"getActualTypeArguments must return a copy");

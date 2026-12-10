@@ -27,9 +27,6 @@ public final class StartedManagerImpl implements StartedManager, Activeable {
 	private boolean componentStarted = false;
 	private boolean appPreActivated = false;
 
-	/**
-	 * Construct an instance of DaemonManagerImpl.
-	 */
 	@Inject
 	public StartedManagerImpl() {
 		Node.getNode().registerPreActivateFunction(() -> appPreActivated = true);

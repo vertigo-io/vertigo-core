@@ -23,20 +23,29 @@ import io.vertigo.arch.config.ArchModule;
 import io.vertigo.arch.config.ArchYamlConfigLoader;
 
 /**
- * Checks module dependency rules defined in YAML files against compiled classes.
+ * Checks the compiled classes against the dependency rules between the modules of a scope.
+ * - the paths of two modules never overlap
+ * - each class of the scope belongs to a module, except the classes of an excluded package
+ * - a module depends only on itself, on its declared dependencies and on the excluded packages
+ * - each declared dependency is used
+ * - each enabled directive adds one more rule, see {@link io.vertigo.arch.config.ArchDirectives}
  *
- * Typical usage from a JUnit 5 {@code @ArchTest} method:
- * {@code ArchChecker.check(classes, new File("src/test/java/com/acme/acme-modules.yaml"));}
+ * Usage from a JUnit 5 ArchTest method:
  *
- * Four rules are evaluated per YAML file: no module intersection, full coverage of the scope,
- * isolation of each module, and no orphan declared dependencies.
+ *     ArchChecker.check(classes, new File("src/test/java/com/acme/acme-modules.yaml"));
+ *
+ * @author pchretien
  */
 public final class ArchChecker {
 
 	private ArchChecker() {
 	}
 
-	/** Runs all checks for each YAML file against the given classes. */
+	/**
+	 * Checks the classes against the rules of each YAML file.
+	 * A rule that fails throws an AssertionError.
+	 * A missing file, or an unknown dependency name, throws an IllegalArgumentException.
+	 */
 	public static void check(final JavaClasses classes, final File... files) {
 		Objects.requireNonNull(classes, "classes are required");
 		Objects.requireNonNull(files, "files are required");
@@ -45,7 +54,7 @@ public final class ArchChecker {
 		}
 	}
 
-	/** Runs all checks for the given {@link ArchConfig} against the given classes. */
+	/** Same rules as {@link #check(JavaClasses, File...)}, from a config built in Java. */
 	public static void check(final JavaClasses classes, final ArchConfig config) {
 		Objects.requireNonNull(classes, "classes are required");
 		Objects.requireNonNull(config, "config is required");
@@ -67,7 +76,7 @@ public final class ArchChecker {
 		}
 	}
 
-	/** Vérifie qu'aucun chemin de module n'englobe un autre (pas d'intersection possible). */
+	// The paths of two modules never overlap: a class belongs to one module at most.
 	private static void checkNoIntersection(final ArchConfig config) {
 		record ModuleEntry(String name, String prefix, boolean recursive) {}
 
@@ -92,10 +101,7 @@ public final class ArchChecker {
 		}
 	}
 
-	/**
-	 * Two patterns overlap if a class could match both.
-	 * An exact path (no .**) matches only classes directly in that package, not subpackages.
-	 */
+	// Two paths overlap when one class can match both. An exact path (without .**) does not match the subpackages.
 	private static boolean pathsOverlap(final String p1, final boolean r1, final String p2, final boolean r2) {
 		if (r1 && r2) {
 			return p1.equals(p2) || p1.startsWith(p2 + ".") || p2.startsWith(p1 + ".");
@@ -103,13 +109,13 @@ public final class ArchChecker {
 		if (!r1 && !r2) {
 			return p1.equals(p2);
 		}
-		// one exact, one recursive: the exact package must fall inside the recursive scope
+		// one path is exact and the other is recursive: the exact package must be inside the recursive path
 		final String exact = r1 ? p2 : p1;
 		final String recPrefix = r1 ? p1 : p2;
 		return exact.equals(recPrefix) || exact.startsWith(recPrefix + ".");
 	}
 
-	/** Vérifie que chaque classe du scope appartient à un module déclaré. */
+	// Each class of the scope, except the classes of an excluded package, belongs to a declared module.
 	private static void checkCoverage(final ArchConfig config, final JavaClasses classes) {
 		final String scopePattern = archPattern(config.scope().path());
 		final String[] excludePatterns = config.scope().excludes().stream()
@@ -127,7 +133,7 @@ public final class ArchChecker {
 				.check(classes);
 	}
 
-	/** Vérifie que chaque module ne dépend que de ses dépendances déclarées et des excludes de base. */
+	// A module depends only on itself, on its declared dependencies and on the excluded packages.
 	private static void checkIsolation(final ArchConfig config, final JavaClasses classes) {
 		final Map<String, String> allPatterns = buildPatternIndex(config);
 		final String[] basePatterns = config.scope().excludes().stream()
@@ -161,7 +167,7 @@ public final class ArchChecker {
 		});
 	}
 
-	/** Vérifie que chaque dépendance déclarée est effectivement utilisée (pas de dépendances orphelines). */
+	// Each declared dependency of a module is used by at least one class of the module.
 	private static void checkNoOrphanDeps(final ArchConfig config, final JavaClasses classes) {
 		final Map<String, String> allPatterns = buildPatternIndex(config);
 
@@ -186,10 +192,7 @@ public final class ArchChecker {
 
 	// ─── Directive checks ────────────────────────────────────────────────────
 
-	/**
-	 * Checks that the declared module dependency graph has no cycles (is a DAG).
-	 * Only module-to-module edges are considered; lib deps are ignored.
-	 */
+	// The declared dependencies between modules make no cycle. A dependency on a lib is ignored.
 	private static void checkNoCycle(final ArchConfig config) {
 		final Set<String> moduleNames = config.modules().keySet();
 		final Set<String> visited = new HashSet<>();
@@ -214,7 +217,7 @@ public final class ArchChecker {
 		if (def != null) {
 			for (final String dep : def.deps()) {
 				if (!moduleNames.contains(dep)) {
-					continue; // lib dep — skip
+					continue; // a dependency on a lib: ignore it
 				}
 				if (path.contains(dep)) {
 					final List<String> cycle = new ArrayList<>(path);
@@ -232,10 +235,7 @@ public final class ArchChecker {
 		visited.add(current);
 	}
 
-	/**
-	 * Checks that no class outside an {@code impl} sub-package depends on a class
-	 * inside an {@code impl} sub-package within the declared scope.
-	 */
+	// In the scope, a class outside an impl package does not depend on a class inside an impl package.
 	private static void checkNoDirectImplDep(final ArchConfig config, final JavaClasses classes) {
 		final String scopePattern = archPattern(config.scope().path());
 		final String[] excludePatterns = config.scope().excludes().stream()
@@ -253,7 +253,7 @@ public final class ArchChecker {
 
 	// ─── Helpers ─────────────────────────────────────────────────────────────
 
-	/** Builds a name → ArchUnit pattern index for all modules and named libs. */
+	// The ArchUnit pattern of each module and of each lib, by name.
 	private static Map<String, String> buildPatternIndex(final ArchConfig config) {
 		final Map<String, String> index = new LinkedHashMap<>();
 		config.modules().forEach((name, def) -> index.put(name, archPattern(def.path())));
@@ -263,7 +263,7 @@ public final class ArchChecker {
 		return index;
 	}
 
-	/** "io.vertigo.core.lang.." → "io.vertigo.core.lang" (removes ArchUnit recursive suffix). */
+	// Removes the recursive suffix of an ArchUnit pattern: "io.vertigo.core.lang.." gives "io.vertigo.core.lang".
 	private static String packagePrefix(final String archUnitPattern) {
 		if (archUnitPattern.endsWith("..")) {
 			return archUnitPattern.substring(0, archUnitPattern.length() - 2);
@@ -271,12 +271,12 @@ public final class ArchChecker {
 		return archUnitPattern;
 	}
 
-	/** Returns true if packageName equals prefix or is a sub-package of it. */
+	// The package is the prefix or one of its subpackages: io.vertigo.corex does not match io.vertigo.core.
 	private static boolean matchesPrefix(final String packageName, final String prefix) {
 		return packageName.equals(prefix) || packageName.startsWith(prefix + ".");
 	}
 
-	/** "io.vertigo.core.lang.**" → "io.vertigo.core.lang.." (ArchUnit pattern). */
+	/** Converts a path to an ArchUnit pattern: "io.vertigo.core.lang.**" gives "io.vertigo.core.lang..". */
 	static String archPattern(final String path) {
 		if (path.endsWith(".**")) {
 			return path.substring(0, path.length() - 3) + "..";

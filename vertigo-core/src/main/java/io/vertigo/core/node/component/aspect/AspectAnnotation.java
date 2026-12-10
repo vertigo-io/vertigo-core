@@ -23,7 +23,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks an aspect by a simple annotation
+ * Marks an annotation as the annotation of an aspect.
+ *
  * @author mlaroche
  */
 @Target({ ElementType.ANNOTATION_TYPE })

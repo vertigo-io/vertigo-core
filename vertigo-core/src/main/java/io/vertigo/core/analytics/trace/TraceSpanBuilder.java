@@ -29,10 +29,9 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.Builder;
 
 /**
- * This builder allows to build a span in a fluent way.
+ * Builds a span, then logs it at INFO level in the logger of its category.
  *
  * @author pchretien, npiedeloup
- * @version $Id: KProcessBuilder.java,v 1.18 2012/11/08 17:06:27 pchretien Exp $
  */
 public final class TraceSpanBuilder implements Builder<TraceSpan> {
 
@@ -49,18 +48,11 @@ public final class TraceSpanBuilder implements Builder<TraceSpan> {
 	private final Map<String, String> metadatas = new HashMap<>();
 	private final Map<String, String> tags = new HashMap<>();
 
-	private Boolean succeeded; //default no info
-	private Throwable causeException; //default no info
+	private Boolean succeeded; //null: no mark
+	private Throwable causeException; //null: no mark, or no cause
 
 	private final List<TraceSpan> childSpans = new ArrayList<>();
 
-	/**
-	 * Constructor.
-	 * the duration will be computed when the build() method will be called.
-	 *
-	 * @param category the span category
-	 * @param name the span name
-	 */
 	TraceSpanBuilder(final String category, final String name) {
 		Assertion.check()
 				.isNotBlank(category, "the span category is required")
@@ -72,14 +64,6 @@ public final class TraceSpanBuilder implements Builder<TraceSpan> {
 		start = Instant.now();
 	}
 
-	/**
-	 * Constructor.
-	 *
-	 * @param category the span category
-	 * @param name the span name
-	 * @param start the span start
-	 * @param end the span end
-	 */
 	TraceSpanBuilder(final String category, final String name, final Instant start, final Instant end) {
 		Assertion.check()
 				.isNotBlank(category, "the span category is required")
@@ -95,12 +79,7 @@ public final class TraceSpanBuilder implements Builder<TraceSpan> {
 	}
 
 	/**
-	 * Increments a measure.
-	 * if the measure is new, it's automatically created with the value.
-	 *
-	 * @param name the measure name
-	 * @param value the measure value to increment
-	 * @return this builder
+	 * Adds the value to the measure. A new measure starts at zero.
 	 */
 	public TraceSpanBuilder incMeasure(final String name, final double value) {
 		Assertion.check().isNotBlank(name, "Measure name is required");
@@ -110,13 +89,6 @@ public final class TraceSpanBuilder implements Builder<TraceSpan> {
 		return this;
 	}
 
-	/**
-	 * Initializes a measure defined by a name and a value.
-	 *
-	 * @param name the measure name
-	 * @param value the value measure
-	 * @return this builder
-	 */
 	public TraceSpanBuilder withMeasure(final String name, final double value) {
 		Assertion.check().isNotBlank(name, "measure name is required");
 		//---
@@ -125,11 +97,7 @@ public final class TraceSpanBuilder implements Builder<TraceSpan> {
 	}
 
 	/**
-	 * Adds a metadata defined by a name and a value.
-	 *
-	 * @param name the metadata name
-	 * @param value the metadata value
-	 * @return this builder
+	 * A blank value removes the metadata.
 	 */
 	public TraceSpanBuilder withMetadata(final String name, final String value) {
 		Assertion.check()
@@ -145,11 +113,7 @@ public final class TraceSpanBuilder implements Builder<TraceSpan> {
 	}
 
 	/**
-	 * Adds a tag defined by a name and a value.
-	 *
-	 * @param name the tag name
-	 * @param value the tag value
-	 * @return this builder
+	 * A blank value removes the tag.
 	 */
 	public TraceSpanBuilder withTag(final String name, final String value) {
 		Assertion.check()
@@ -165,36 +129,29 @@ public final class TraceSpanBuilder implements Builder<TraceSpan> {
 	}
 
 	/**
-	 * Marks this tracer as succeeded.
-	 *
-	 * @return this tracer
+	 * The built span gets the measure success with the value 100.
+	 * Only the last mark counts.
 	 */
 	public TraceSpanBuilder markAsSucceeded() {
-		// the last mark wins so we reset causeException
+		// only the last mark counts: remove the cause of a previous failure
 		causeException = null;
 		succeeded = true;
 		return this;
 	}
 
 	/**
-	 * Marks this tracer as Failed.
-	 *
-	 * @return this tracer
+	 * The built span gets the measure success with the value 0.
+	 * If t is not null, the span also gets the tag exception with the class name of t.
+	 * Only the last mark counts.
 	 */
 	public TraceSpanBuilder markAsFailed(final Throwable t) {
-		// We don't check the nullability of t
-		// the last mark wins so we put the flag 'succeeded' to false
+		// t can be null
+		// only the last mark counts
 		succeeded = false;
 		causeException = t;
 		return this;
 	}
 
-	/**
-	 * Adds a child span.
-	 *
-	 * @param childSpan the child span to add
-	 * @return this builder
-	 */
 	public TraceSpanBuilder addChildSpan(final TraceSpan childSpan) {
 		Assertion.check().isNotNull(childSpan, "the child span is required ");
 		//---
@@ -202,7 +159,6 @@ public final class TraceSpanBuilder implements Builder<TraceSpan> {
 		return this;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public TraceSpan build() {
 		final Instant end = myEnd != null ? myEnd : Instant.now();

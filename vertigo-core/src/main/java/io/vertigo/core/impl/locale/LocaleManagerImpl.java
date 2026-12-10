@@ -48,53 +48,33 @@ import io.vertigo.core.param.ParamValue;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * This class manages locales and provides localization services.
+ * Default {@link LocaleManager}.
+ * - the manager keeps one dictionary for each locale of the param locales
+ * - when the manager starts, it adds the messages of each {@link LocaleResourceDefinition}
  *
  * @author pchretien
  */
 public final class LocaleManagerImpl implements LocaleManager, Activeable {
 	private static final Logger LOG = LogManager.getLogger(LocaleManagerImpl.class);
 
-	/**
-	 * Set of keys not found to avoid logging them again.
-	 * It is synchronized because it is a shared resource modified by all threads.
-	 */
+	// Keeps the missing message keys, to log each key only once. All the threads write to it.
 	private final Set<String> notFoundKeys = Collections.synchronizedSet(new HashSet<String>());
 
-	//Bundle for the default locale.
 	private final Map<Locale, Map<String, String>> dictionaries = new HashMap<>();
 
-	/** list of managed locales. */
 	private final List<Locale> locales;
 
-	/** Default zone. */
 	private final ZoneId defaultZoneId;
 
-	/**
-	 * Locale selection strategy.
-	 * If no strategy or no locale found then default locale = first declared locale.
-	 */
 	private Supplier<Locale> localeSupplier;
 
-	/**
-	 * Zone selection strategy.
-	 * If no strategy or no zone found then default zone.
-	 */
 	private Supplier<ZoneId> zoneSupplier;
 
 	/**
-	 * Constructor.
-	 * Exceptions are always thrown.
-	 * Field labels are not localized.
-	 * The first Locale is used if no user is declared (batch cases).
-	 * You must specify the list of locales as a string
-	 * examples :
-	 * Locale.french : 'fr'
-	 * Locale.FRANCE + Locale.us : 'fr_FR,us'
-	 * A locale is defined by a language{_Country{_Variant}}
+	 * The first locale is the default locale.
 	 *
-	 * @param locales List of locales managed by the application.
-	 * @param defaultZoneId Default ZoneId used by the application.
+	 * @param locales the locales separated by commas, each as language_COUNTRY_VARIANT with optional parts, as in fr_FR,en
+	 * @param defaultZoneId a ZoneId such as Europe/Paris. When it is empty, the manager uses the zone of the system.
 	 */
 	@Inject
 	public LocaleManagerImpl(@ParamValue("locales") final String locales, @ParamValue("defaultZoneId") final Optional<String> defaultZoneId) {
@@ -133,7 +113,6 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void registerZoneSupplier(final Supplier<ZoneId> newZoneSupplier) {
 		Assertion.check()
@@ -143,7 +122,6 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 		zoneSupplier = newZoneSupplier;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void registerLocaleSupplier(final Supplier<Locale> newLocaleSupplier) {
 		Assertion.check()
@@ -153,7 +131,6 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 		localeSupplier = newLocaleSupplier;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void add(final String baseName, final LocaleMessageKey[] enums) {
 		Assertion.check()
@@ -163,7 +140,6 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 		add(baseName, enums, false);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void override(final String baseName, final LocaleMessageKey[] enums) {
 		Assertion.check()
@@ -175,18 +151,17 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 
 	private void add(final String baseName, final LocaleMessageKey[] enums, final boolean override) {
 		for (final Locale locale : locales) {
-			//For each managed locale, we load the corresponding dictionary
+			//read the resource bundle of each managed locale
 			final ResourceBundle resourceBundle;
 			try {
 				resourceBundle = ResourceBundle.getBundle(baseName, locale, Thread.currentThread().getContextClassLoader());
 			} catch (final MissingResourceException e) {
 				if (override) {
-					//If we are in override mode, we allow partial loading of dictionaries
+					//an override accepts a locale without a bundle
 					continue;
 				}
 				throw WrappedException.wrap(e, "The dictionary for the locale '{0}' is not set", locale);
 			}
-			//We found a dictionary
 			check(resourceBundle, enums, override);
 			load(locale, resourceBundle, override);
 		}
@@ -211,13 +186,13 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 
 	private void check(final ResourceBundle resourceBundle, final LocaleMessageKey[] enums, final boolean override) {
 		//============================================
-		//==We check that the lists are complete==
+		//==Check the bundle keys against the enum keys==
 		//============================================
 		final List<String> resourcesKeys = Arrays.stream(enums)
 				.map(LocaleMessageKey::name)
 				.toList();
 
-		//1- All keys from the properties file are in the enum of resources
+		//1- each key of the bundle must exist in the enum
 		for (final String key : Collections.list(resourceBundle.getKeys())) {
 			if (!StringUtil.isBlank(key) && !resourcesKeys.contains(key)) {
 				throw new IllegalStateException(
@@ -225,7 +200,7 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 			}
 		}
 
-		//2- All keys from the enum are in the properties file
+		//2- each key of the enum must exist in the bundle, except for an override
 		if (!override) {
 			for (final String resourceKey : resourcesKeys) {
 				if (!resourceBundle.containsKey(resourceKey)) {
@@ -237,7 +212,6 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public String getMessage(final LocaleMessageKey messageKey, final Locale locale) {
 		Assertion.check()
@@ -245,58 +219,47 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 				.isNotNull(locale);
 		//-----
 		final String msg = getDictionary(locale).get(messageKey.name());
-		//Abnormal case: where the resource is not present.
 		if (msg == null) {
-			//Abnormal case: where the resource is not present.
+			//the message is missing: log the key once, then return null
 			onResourceNotFound(messageKey.name());
 			return null;
 		}
 		return msg;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public ZoneId getCurrentZoneId() {
 		return (zoneSupplier != null && zoneSupplier.get() != null)
 				? zoneSupplier.get()
-				//If there is no user, we can pick the default zone.
+				//no zone from the supplier: use the default zone
 				: defaultZoneId;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Locale getCurrentLocale() {
 		if (localeSupplier != null && localeSupplier.get() != null) {
 			final Locale currentLocale = localeSupplier.get();
-			//We have to check if the currentLocale belongs to locales.
+			//the current locale must be one of the managed locales
 			if (!locales.contains(localeSupplier.get())) {
 				LOG.error("CurrentLocale '{}' is not allowed, it must be in '{}'", currentLocale, locales);
-				//So, we can pick the default language.
+				//else use the default locale
 				return locales.get(0);
 			}
 			return currentLocale;
 		}
-		//If there is no user, we can pick the default language.
+		//no locale from the supplier: use the default locale
 		return locales.get(0);
 	}
 
 	private void onResourceNotFound(final String key) {
 		if (!notFoundKeys.contains(key)) {
-			//	If the resource is not present then
-			//  - we log that the resource was not found
-			//  - we store the key to avoid relogging
-			//and we continue the processing
+			//log the missing key once, then go on
 			logResourceNotFound(key, locales.size() > 1);
 			notFoundKeys.add(key);
 		}
 	}
 
-	/**
-	 * Event raised when an externalized resource is not found.
-	 *
-	 * @param resource Name of the externalized resource not found
-	 * @param isMultiLocales If multilingual application
-	 */
+	// a missing key is a warning only when the node has more than one locale
 	private static void logResourceNotFound(final String resource, final boolean isMultiLocales) {
 		if (isMultiLocales) {
 			LOG.warn("Resource {} not found", resource);
@@ -305,9 +268,6 @@ public final class LocaleManagerImpl implements LocaleManager, Activeable {
 		}
 	}
 
-	/**
-	 * Register all LocaleResourceDefinitions from the DefinitionSpace.
-	 */
 	@Override
 	public void start() {
 		Node.getNode().getDefinitionSpace().getAll(LocaleResourceDefinition.class)

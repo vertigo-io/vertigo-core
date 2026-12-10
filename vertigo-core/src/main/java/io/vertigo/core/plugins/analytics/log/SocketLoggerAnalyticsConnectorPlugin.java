@@ -67,7 +67,16 @@ import io.vertigo.core.plugins.analytics.log.log4j.AnalyticsSocketAppender;
 import io.vertigo.core.plugins.analytics.log.log4j.AnalyticsSocketAppender.Builder;
 
 /**
- * Processes connector which use the log4j SocketAppender.
+ * Sends the spans, the metrics and the health checks in batches to an analytics server, with a log4j socket appender.
+ * - add() puts the item in a queue of at most 10,000 items
+ * - when the queue is full, add() drops the item
+ * - a task polls the queue every second
+ * - a batch goes when it has batchSize items, or after 10 seconds
+ * - each message is a JSON object with appName, host, and event for one item or events for more items
+ * - without hostNameParam, the plugin uses the dev config: an IllegalStateException at start only logs
+ * - with hostNameParam, an IllegalStateException at start goes to the caller
+ * - with hostNameParam, the appender tries to connect again every 10 seconds
+ * - stop() sends the items that wait, then stops the appender
  *
  * @author mlaroche, pchretien, npiedeloup
  */
@@ -81,7 +90,7 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 	private static final int DEFAULT_SERVER_PORT = 4563;// DefaultPort of SocketAppender 4650 for log4j and 4562 for log4j2 and 4563 for log4j2json-gz
 	private static final int LEGACY_SERVER_PORT = 4562;// LegacyPort 4562 for log4j2
 	private static final int SEND_QUEUE_MAX_SIZE = 10_000;// 10k elements
-	private static final int JSON_TEMPLATE_MAX_STRING_LENGTH_PER_EVENT = 500 * 1024;// max 500Ko per event (* batchSize for true limit)
+	private static final int JSON_TEMPLATE_MAX_STRING_LENGTH_PER_EVENT = 500 * 1024;// max 500 KB per event (multiply by batchSize for the real limit)
 
 	private Logger socketProcessLogger;
 	private Logger socketHealthLogger;
@@ -108,12 +117,17 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 	private final Queue<Object> sendQueue = new LinkedBlockingQueue<>(SEND_QUEUE_MAX_SIZE + 1);
 
 	/**
-	 * Constructor.
+	 * A value has two forms: the param xxx gives the value, and the param xxxParam gives the name of a param of the ParamManager.
+	 * The two forms of the same value are exclusive.
 	 *
-	 * @param appNameOpt the node name
-	 * @param hostNameOpt hostName of the remote server
-	 * @param portOpt port of the remote server
-	 * @param bufferSizeOpt size of the offline buffer in Mo
+	 * @param hostNameOpt analytica.part.klee.lan.net by default
+	 * @param portOpt 4563 by default. Without the JSON layout, the port must not be 4563 or 30563. The port 4562 or 30562 refuses the JSON layout and the gzip.
+	 * @param nodeNameParamOpt the name of the param that gives the host of each message. The local host name is the default.
+	 * @param envNameParamOpt the name of the param that gives the environment. The plugin adds it to appName, after a dash, in lower case.
+	 * @param bufferSizeOpt in MB, 50 by default. The buffer keeps the data while the socket is disconnected.
+	 * @param batchSizeOpt the maximum number of items in one message, 5 by default
+	 * @param jsonLayoutOpt true by default. False gives the serialized layout.
+	 * @param compressOutputStreamOpt gzip each write, true by default
 	 */
 	@Inject
 	public SocketLoggerAnalyticsConnectorPlugin(
@@ -163,7 +177,6 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 				.when(port == LEGACY_SERVER_PORT || port == LEGACY_SERVER_PORT + 26000, () -> Assertion.check().isTrue(!jsonLayout && !compressOutputStream, "legacy port " + LEGACY_SERVER_PORT + " (or " + (LEGACY_SERVER_PORT + 26000) + ") doesn't support json nor compressed logs, change port (may use " + DEFAULT_SERVER_PORT + ")"));
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void add(final TraceSpan span) {
 		Assertion.check()
@@ -174,7 +187,6 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 		}
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void add(final Metric metric) {
 		Assertion.check()
@@ -205,7 +217,6 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 		return isFull;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void add(final HealthCheck healthCheck) {
 		Assertion.check()
@@ -249,18 +260,18 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 					.setImmediateFail(true)
 					.setImmediateFlush(true)
 					.setReconnectDelayMillis(-1)// we make only one try (documentation is incorrect 0 => defaults to 30s)
-					.setBufferSize(bufferSize * 1024 * 1024) // in Mo, used for keeping logs while disconnected
+					.setBufferSize(bufferSize * 1024 * 1024) // in MB, keeps the data while the socket is disconnected
 			;
 		} else {
 			appenderBuilder
 					.setImmediateFail(false)
 					.setImmediateFlush(false)
 					.setReconnectDelayMillis(10000) // 10s
-					.setBufferSize(bufferSize * 1024 * 1024) // in Mo, used for keeping logs while disconnected
+					.setBufferSize(bufferSize * 1024 * 1024) // in MB, keeps the data while the socket is disconnected
 			;
 		}
 
-		//we create appender (like a resource it must be close on stop)
+		//create the appender: like a resource, stop() must close it
 		try {
 			appender = appenderBuilder.build();
 			appender.start();
@@ -270,7 +281,7 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 
 			final PoolerTimerTask timerTask = new PoolerTimerTask(this);
 			scheduler.scheduleWithFixedDelay(timerTask, 1, 1, TimeUnit.SECONDS);
-		} catch (final IllegalStateException e) { //can't connect AnalyticsManager
+		} catch (final IllegalStateException e) { //cannot connect to the analytics server
 			if (devConfig) {
 				LOGGER.info("Unable to connect to analytics server", e);
 			} else {
@@ -285,8 +296,8 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 		try {
 			scheduler.awaitTermination(10, TimeUnit.SECONDS);
 		} catch (final InterruptedException e) {
-			//we are already stopping
-			// Restore interrupted state...
+			//the plugin stops already
+			// restore the interrupted state
 			Thread.currentThread().interrupt();
 		}
 		pollQueue();
@@ -300,7 +311,7 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 	private Logger createLogger(final String loggerName) {
 		Assertion.check()
 				.isNotNull(appender, "SocketLogger is not started, cannot create logger and send analytics data. Wait until node is started.");
-		// If it doesn't exist we create it with the right appender
+		// create the logger with the socket appender
 
 		final LoggerContext context = (LoggerContext) LogManager.getContext(false); //do not close: it would stop the context
 		final Configuration config = context.getConfiguration();
@@ -313,13 +324,14 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 	}
 
 	/**
-	 * Daemon to unstack processes to end them
+	 * Moves the queued items to their batches, and sends the batches that are ready.
+	 * A task calls it every second, and stop() calls it one last time.
 	 */
 	public void pollQueue() {
-		//checkAppenders exists
+		//create the loggers when the appender exists
 		checkSocketProcessLogger();
 		try {
-			//check each run, if its time to send
+			//send the batches that are ready
 			checkAndSendBatchIfNeeded();
 
 			while (!sendQueue.isEmpty()) {
@@ -335,12 +347,12 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 					sendQueue.remove(head);
 					logSendCount.addAndGet(1);
 				}
-				//check each loop, if batchs were full
+				//send the batches that are ready
 				checkAndSendBatchIfNeeded();
 			}
 		} catch (final Exception e) {
 			LOGGER.error("Can't send data to analytics server (sendQueueSize:" + sendQueue.size() + ")", e);
-			//stop and wait next loop
+			//stop and wait for the next run
 		}
 	}
 
@@ -371,6 +383,7 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 		checkAndSendBatchIfNeeded(healthCheckBatch, healthCheckBatchSend, (time) -> healthCheckBatchSend = time, socketHealthLogger);
 	}
 
+	// trap: when batchSize > 1, a batch of one item restarts its timer at each check, so it waits for a second item or for stop()
 	private void checkAndSendBatchIfNeeded(final List<?> items, final long batchTime, final Consumer<Long> batchTimeSetter, final Logger logger) {
 		if (!items.isEmpty()) {
 			if (batchSize > 1 && items.size() == 1) {
@@ -411,6 +424,8 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 	}
 
 	/**
+	 * Calls pollQueue and logs each error, so that the scheduler does not stop the task.
+	 *
 	 * @author npiedeloup
 	 */
 	static final class PoolerTimerTask implements Runnable {
@@ -425,12 +440,11 @@ public final class SocketLoggerAnalyticsConnectorPlugin implements AnalyticsConn
 			this.socketLoggerAnalyticsConnectorPlugin = socketLoggerAnalyticsConnectorPlugin;
 		}
 
-		/** {@inheritDoc} */
 		@Override
 		public void run() {
-			try {//try catch needed to ensure execution aren't suppressed
+			try {//an exception would cancel the next runs of the scheduler
 				socketLoggerAnalyticsConnectorPlugin.pollQueue();
-			} catch (final Throwable th) { //catch Throwable to not stop daemon task silently
+			} catch (final Throwable th) { //catch Throwable, so that the task never stops in silence
 				LOG.error("Can't pollQueue", th);
 			}
 		}

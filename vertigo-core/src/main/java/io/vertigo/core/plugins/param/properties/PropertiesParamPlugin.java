@@ -33,7 +33,7 @@ import io.vertigo.core.resource.ResourceManager;
 import io.vertigo.core.util.FileUtil;
 
 /**
- * Plugin for managing configuration from properties files.
+ * {@link ParamPlugin} that reads a properties file.
  *
  * @author skerdudou
  */
@@ -41,11 +41,9 @@ public final class PropertiesParamPlugin implements ParamPlugin {
 	private final Properties properties;
 
 	/**
-	 * Constructor.
-	 *
-	 * @param resourceManager Selector
-	 * @param url URL of the configuration file
-	 * @throws IOException file reading error
+	 * @param url the location of the file for the {@link ResourceManager}.
+	 * It can contain ${user.home}, ${user.dir} or ${java.io.tmpdir}.
+	 * @throws IOException when the plugin cannot read the file
 	 */
 	@Inject
 	public PropertiesParamPlugin(final ResourceManager resourceManager, @ParamValue("url") final String url) throws IOException {
@@ -65,7 +63,6 @@ public final class PropertiesParamPlugin implements ParamPlugin {
 		}
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Optional<Param> getParam(final String paramName) {
 		Assertion.check().isNotBlank(paramName);

@@ -43,8 +43,7 @@ import io.vertigo.core.node.component.di.data.P2;
 import io.vertigo.core.node.component.di.data.P3;
 
 /**
- * Voir sur reactor pour l'arbre des dépendances des objets A==>F.
- * @author pchretien
+ * {@link ReactorTest} lists the dependencies of the components A to F.
  */
 public final class InjectorTest {
 	private static class MyContainer implements Container {

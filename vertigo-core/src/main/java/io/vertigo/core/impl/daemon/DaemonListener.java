@@ -25,9 +25,12 @@ import io.vertigo.core.daemon.definitions.DaemonDefinition;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Tracks execution status and statistics for a daemon.
- * Provides thread-safe monitoring of success/failure counts
- * and current execution state.
+ * Keeps the stat of one daemon and logs its runs.
+ * - the listener always logs a failure
+ * - the listener logs the start and the success of a run only in verbose mode
+ * - the listener logs a warning when a run lasts longer than the period
+ *
+ * @author pchretien
  */
 final class DaemonListener {
 	private static final Logger LOG = LogManager.getLogger(DaemonListener.class);
@@ -40,12 +43,6 @@ final class DaemonListener {
 	private final DaemonDefinition daemonDefinition;
 	private final boolean verbose;
 
-	/**
-	 * Creates a new listener for the specified daemon.
-	 * 
-	 * @param daemonDefinition Daemon configuration
-	 * @param verbose Whether to log detailed execution info
-	 */
 	DaemonListener(final DaemonDefinition daemonDefinition, final boolean verbose) {
 		Assertion.check().isNotNull(daemonDefinition);
 		//---
@@ -54,20 +51,12 @@ final class DaemonListener {
 	}
 
 	/**
-	 * Gets current execution statistics.
-	 * Creates an immutable snapshot of current state.
-	 * 
-	 * @return Current daemon statistics
+	 * @return a copy that later runs do not change
 	 */
 	synchronized DaemonStat getStat() {
-		//Copy the data
 		return new DaemonStatImpl(daemonDefinition, successes, failures, status, lastExecSucceed);
 	}
 
-	/**
-	 * Records daemon execution start.
-	 * Updates status and logs if verbose enabled.
-	 */
 	synchronized void onStart() {
 		status = DaemonStat.Status.running;
 		startMillis = System.currentTimeMillis();
@@ -76,12 +65,6 @@ final class DaemonListener {
 		}
 	}
 
-	/**
-	 * Records daemon execution failure.
-	 * Updates counters, status and logs error.
-	 *
-	 * @param e Exception that caused the failure
-	 */
 	synchronized void onFailure(final Exception e) {
 		Assertion.check().isNotNull(e);
 		//---
@@ -92,10 +75,6 @@ final class DaemonListener {
 		LOG.error("Daemon :  an error has occurred during the execution of the daemon: " + daemonDefinition.id(), e);
 	}
 
-	/**
-	 * Records successful daemon execution.
-	 * Updates counters, status and logs if verbose enabled.
-	 */
 	synchronized void onSuccess() {
 		status = DaemonStat.Status.pending;
 		successes++;
@@ -106,9 +85,7 @@ final class DaemonListener {
 		}
 	}
 
-	/**
-	 * Warns if daemon execution exceeded its configured period.
-	 */
+	// a long run keeps a thread of the pool: the other daemons can wait for a free thread
 	private void checkAndWarnExecutionTime() {
 		final long duration = System.currentTimeMillis() - startMillis;
 		final long periodMs = daemonDefinition.getPeriodInSeconds() * 1000L;

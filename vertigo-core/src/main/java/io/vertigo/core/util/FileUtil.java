@@ -40,6 +40,11 @@ import java.util.stream.Collectors;
 import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.WrappedException;
 
+/**
+ * Reads files from a URL, and checks or cleans the paths and the file names that users send.
+ *
+ * @author pchretien
+ */
 public final class FileUtil {
 
 	private static final String USER_CHECK_ERROR_MSG = "User try to use illegal fileName";
@@ -64,7 +69,7 @@ public final class FileUtil {
 
 	static {
 		final String[] exclusions = {
-				// think to escape each character
+				// escape each character for the regex
 				"\\\\", "\\/", "\\:", "\\*", "\\?", "\\\"", "\\<", "\\>", "\\|", "\\{", "\\}"
 		};
 		final String regex = Arrays.stream(exclusions)
@@ -72,13 +77,15 @@ public final class FileUtil {
 		FILENAME_EXCLUSIONS_PATTERN = Pattern.compile(regex);
 	}
 
-	/**
-	 * Private constructor for utility class
-	 */
 	private FileUtil() {
 		//nothing
 	}
 
+	/**
+	 * Gives the Path of the URL to fileProcessor, and returns its result.
+	 * For a jar URL, the Path is valid only during the call.
+	 * Throws a WrappedException when the URL is not valid, or when an I/O error occurs.
+	 */
 	public static <R extends Object> R doOnFile(final URL url, final Function<Path, R> fileProcessor) {
 		Assertion.check()
 				.isNotNull(url)
@@ -87,7 +94,7 @@ public final class FileUtil {
 		try {
 			final var uri = url.toURI();
 			if ("jar".equalsIgnoreCase(uri.getScheme())) {
-				try (final FileSystem _ = FileSystems.newFileSystem(uri, Map.of())) { // need to "open" the jar for Paths.get to work
+				try (final FileSystem _ = FileSystems.newFileSystem(uri, Map.of())) { // Paths.get works on a jar URI only when the jar file system is open
 					return fileProcessor.apply(Paths.get(uri));
 				}
 			}
@@ -97,6 +104,9 @@ public final class FileUtil {
 		}
 	}
 
+	/**
+	 * Reads the file as UTF-8 text. The lines are joined with \r\n, with no line break at the end.
+	 */
 	public static String read(final URL url) {
 		Assertion.check().isNotNull(url);
 		//---
@@ -115,6 +125,9 @@ public final class FileUtil {
 		return String.join("\r\n", lines);
 	}
 
+	/**
+	 * @return the size in bytes
+	 */
 	public static long getFileSize(final URL url) {
 		Assertion.check().isNotNull(url);
 		//---
@@ -128,11 +141,9 @@ public final class FileUtil {
 	}
 
 	/**
-	 * Copies the content of an input stream to an output file.
+	 * Replaces the file when it exists. The method does not close the stream.
 	 *
-	 * @param in input stream
-	 * @param file output file
-	 * @throws IOException I/O error
+	 * @throws IOException when the read or the write fails
 	 */
 	public static void copy(final InputStream in, final File file) throws IOException {
 		Assertion.check()
@@ -143,33 +154,20 @@ public final class FileUtil {
 	}
 
 	/**
-	 * Returns the file extension.
-	 * <p>
-	 * This method returns the textual part of the filename after the last dot.
-	 * There must be no directory separator after the dot.
-	 *
-	 * <pre>
-	 * foo.txt      --> "txt"
-	 * a/b/c.jpg    --> "jpg"
-	 * a/b.txt/c    --> ""
-	 * a/b/c        --> ""
-	 * </pre>
-	 * <p>
-	 * The output will be the same irrespective of the machine that the code is running on.
-	 *
-	 * @param fileName File name
-	 * @return the extension of the file or an empty string if none exists.
-	 *         (author Apache Commons IO 1.1)
+	 * Returns the text after the last dot, in lower case. The dot must come after the last separator, / or \.
+	 * The result is the same on all systems:
+	 *   foo.txt   gives txt
+	 *   a/b/c.JPG gives jpg
+	 *   a/b.txt/c gives an empty string
+	 *   a/b/c     gives an empty string
+	 * The code comes from Apache Commons IO 1.1.
 	 */
 	public static String getFileExtension(final String fileName) {
 		Assertion.check().isNotBlank(fileName);
 		//---
 		final String extension;
-		// The extension separator character.
 		final char extensionSeparator = '.';
-		// The Unix separator character.
 		final char unixSeparator = '/';
-		// The Windows separator character.
 		final char windowsSeparator = '\\';
 		final int extensionPos = fileName.lastIndexOf(extensionSeparator);
 		final int lastUnixPos = fileName.lastIndexOf(unixSeparator);
@@ -178,7 +176,6 @@ public final class FileUtil {
 		final int index = lastSeparator > extensionPos ? -1 : extensionPos;
 		if (index == -1) {
 			extension = "";
-			// null in the previous cvs version
 		} else {
 			extension = fileName.substring(index + 1).toLowerCase(Locale.ENGLISH);
 		}
@@ -186,10 +183,8 @@ public final class FileUtil {
 	}
 
 	/**
-	 * Replace "user.home" "user.dir" and "java.io.tmpdir" by system value.
-	 *
-	 * @param path Path to translate
-	 * @return translated path
+	 * Replaces ${user.home}, ${user.dir} and ${java.io.tmpdir} with their values in the JVM.
+	 * The values use / as the separator, also on Windows.
 	 */
 	public static String translatePath(final String path) {
 		Assertion.check().isNotNull(path);
@@ -201,9 +196,8 @@ public final class FileUtil {
 	}
 
 	/**
-	 * Check a filePath send by a user.
-	 *
-	 * @param userPath Path to check
+	 * Refuses a path that contains .. or the char 0, to block a path traversal.
+	 * Throws an IllegalStateException on a refused path.
 	 */
 	public static void checkUserPath(final String userPath) {
 		Assertion.check()
@@ -214,9 +208,8 @@ public final class FileUtil {
 	}
 
 	/**
-	 * Check a filename send by a user.
-	 *
-	 * @param userFileName FileName to check
+	 * Refuses a file name that contains /, \ or the char 0.
+	 * Throws an IllegalStateException on a refused name.
 	 */
 	public static void checkUserFileName(final String userFileName) {
 		Assertion.check()
@@ -227,6 +220,9 @@ public final class FileUtil {
 						USER_CHECK_ERROR_MSG);
 	}
 
+	/**
+	 * Replaces with _ the characters \ / : * ? " | { } and the two angle brackets.
+	 */
 	public static String sanitizeFileName(final String fileName) {
 		Assertion.check().isNotBlank(fileName);
 		//---

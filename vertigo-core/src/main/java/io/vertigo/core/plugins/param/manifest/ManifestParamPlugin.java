@@ -39,7 +39,9 @@ import io.vertigo.core.resource.ResourceManager;
 import io.vertigo.core.util.FileUtil;
 
 /**
- * Plugin for managing configuration from the local manifest.
+ * {@link ParamPlugin} that reads the main attributes of a manifest.
+ * - without a manifest, the plugin gives no param
+ * - a param name with characters other than letters, digits, '-' and '_' gives no value
  *
  * @author pforhan; skerdudou
  */
@@ -51,10 +53,9 @@ public final class ManifestParamPlugin implements ParamPlugin {
 	private Optional<Manifest> manifestOpt;
 
 	/**
-	 * Constructor.
-	 *
-	 * @param resourceManager Selector
-	 * @throws IOException file reading error
+	 * @param manifestLocationOpt the location of the manifest for the {@link ResourceManager}, META-INF/MANIFEST.MF when empty.
+	 * It can contain ${user.home}, ${user.dir} or ${java.io.tmpdir}.
+	 * @throws IOException when the manifest exists but the plugin cannot read it
 	 */
 	@Inject
 	public ManifestParamPlugin(final ResourceManager resourceManager,
@@ -77,9 +78,6 @@ public final class ManifestParamPlugin implements ParamPlugin {
 		}
 	}
 
-	/**
-	 * {@inheritDoc}
-	 */
 	@Override
 	public Optional<Param> getParam(final String paramName) {
 		Assertion.check().isNotBlank(paramName);
@@ -87,7 +85,6 @@ public final class ManifestParamPlugin implements ParamPlugin {
 		if (manifestOpt.isEmpty() || !isValidParamName(paramName)) {
 			return Optional.empty();
 		}
-		// we have a manifest
 		final Attributes attr = manifestOpt.get().getMainAttributes();
 		if (attr == null) {
 			return Optional.empty();

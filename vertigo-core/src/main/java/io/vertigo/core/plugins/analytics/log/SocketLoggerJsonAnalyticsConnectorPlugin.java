@@ -56,7 +56,12 @@ import io.vertigo.core.param.ParamManager;
 import io.vertigo.core.param.ParamValue;
 
 /**
- * Processes connector which use the log4j SocketAppender.
+ * Sends the spans, the metrics and the health checks as JSON to an analytics server, with a log4j socket appender over TLSv1.2.
+ * - a span waits in a queue
+ * - a daemon sends the queue every second
+ * - a metric or a health check goes at once
+ * - each message is a JSON object with appName, host and event
+ *
  * @author mlaroche, pchretien, npiedeloup
  */
 public final class SocketLoggerJsonAnalyticsConnectorPlugin implements AnalyticsConnectorPlugin, Activeable {
@@ -81,10 +86,11 @@ public final class SocketLoggerJsonAnalyticsConnectorPlugin implements Analytics
 	private final Optional<String> trustStorePassword;
 
 	/**
-	 * Constructor.
-	 * @param appNameOpt the node name
-	 * @param hostNameOpt hostName of the remote server
-	 * @param portOpt port of the remote server
+	 * @param appNameOpt the appName of the node by default
+	 * @param hostNameOpt analytica.part.klee.lan.net by default
+	 * @param portOpt 4563 by default
+	 * @param trustStoreUrlOpt the URL of a PKCS12 trust store. The param VERTIGO_ANALYTICS_TRUSTSTORE_URL of the ParamManager is the default.
+	 * @param trustStorePasswordOpt the param VERTIGO_ANALYTICS_TRUSTSTORE_PASSWORD of the ParamManager by default
 	 */
 	@Inject
 	public SocketLoggerJsonAnalyticsConnectorPlugin(
@@ -108,7 +114,6 @@ public final class SocketLoggerJsonAnalyticsConnectorPlugin implements Analytics
 		trustStorePassword = trustStorePasswordOpt.isPresent() ? trustStorePasswordOpt : paramManager.getOptionalParam("VERTIGO_ANALYTICS_TRUSTSTORE_PASSWORD").map(Param::getValueAsString);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void add(final TraceSpan process) {
 		Assertion.check()
@@ -117,7 +122,6 @@ public final class SocketLoggerJsonAnalyticsConnectorPlugin implements Analytics
 		processQueue.add(process);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void add(final Metric metric) {
 		Assertion.check().isNotNull(metric);
@@ -129,7 +133,6 @@ public final class SocketLoggerJsonAnalyticsConnectorPlugin implements Analytics
 
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void add(final HealthCheck healthCheck) {
 		Assertion.check().isNotNull(healthCheck);
@@ -153,7 +156,7 @@ public final class SocketLoggerJsonAnalyticsConnectorPlugin implements Analytics
 	@Override
 	public void start() {
 
-		//we create appender (like a resource it must be close on stop)
+		//create the appender: like a resource, stop() must close it
 		try {
 			final var trustStoreConfig = trustStoreUrl.isPresent() ? TrustStoreConfiguration.createKeyStoreConfiguration(trustStoreUrl.get(), trustStorePassword.get().toCharArray(), null, null, "PKCS12", KeyManagerFactory
 					.getDefaultAlgorithm()) : null;
@@ -192,7 +195,7 @@ public final class SocketLoggerJsonAnalyticsConnectorPlugin implements Analytics
 	private Logger createLogger(final String loggerName) {
 		Assertion.check()
 				.isNotNull(appender, "SocketLogger is not started, cannot create logger and send analytics data. Wait until node is started.");
-		// If it doesn't exist we create it with the right appender
+		// create the logger with the socket appender
 
 		final LoggerContext context = (LoggerContext) LogManager.getContext(false); //do not close: it would stop the context
 		final Configuration config = context.getConfiguration();
@@ -205,7 +208,7 @@ public final class SocketLoggerJsonAnalyticsConnectorPlugin implements Analytics
 	}
 
 	/**
-	 * Daemon to unstack processes to end them
+	 * Sends all the queued spans.
 	 */
 	@DaemonScheduled(name = "DmnRemoteLogger", periodInSeconds = 1, analytics = false)
 	public void pollQueue() {

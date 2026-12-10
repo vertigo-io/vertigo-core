@@ -40,10 +40,10 @@ import io.vertigo.core.lang.WrappedException;
 import io.vertigo.core.resource.ResourceManager;
 
 /**
- * Standard implementation for the resourceManager.
- * The strategy to access resources is defined by plugins.
- *
- * So, you can extend the capabilities and define your own plugin to be able to access your own resources wherever they are.
+ * Default {@link ResourceManager}.
+ * - the manager asks its plugins in order and keeps the first URL
+ * - the manager throws a VSystemException when no plugin resolves the resource
+ * - a daemon deletes the old temp files every five minutes
  *
  * @author pchretien
  */
@@ -54,8 +54,7 @@ public final class ResourceManagerImpl implements ResourceManager {
 	private final List<ResourceResolverPlugin> resourceResolverPlugins;
 
 	/**
-	 * Constructor.
-	 * @param resourceResolverPlugins List of plugins  which resolve the resources.
+	 * The Vertigo temp dir must exist, and the node must be able to read it and write to it.
 	 */
 	@Inject
 	public ResourceManagerImpl(final List<ResourceResolverPlugin> resourceResolverPlugins) {
@@ -71,7 +70,6 @@ public final class ResourceManagerImpl implements ResourceManager {
 
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public URL resolve(final String resource) {
 		Assertion.check().isNotBlank(resource);
@@ -79,16 +77,19 @@ public final class ResourceManagerImpl implements ResourceManager {
 		return resourceResolverPlugins.stream()
 				.map(resourceResolverPlugin -> resourceResolverPlugin.resolve(resource))
 				.filter(Objects::nonNull)
-				/* We take the first url found.*/
+				/* keep the first URL */
 				.findFirst()
-				/* If we have not found any resolver for this resource we throw an exception*/
+				/* no plugin resolves the resource: throw an exception */
 				.orElseThrow(() -> new VSystemException("Resource '{0}' not found", resource));
 	}
 
-	// Purge of TempFiles
+	// purge of the temp files
 
 	/**
-	 * Daemon for deleting old files.
+	 * Deletes the files of the Vertigo temp dir that are older than one hour.
+	 * - the daemon also scans the subdirectories, but keeps the directories
+	 * - the JVM deletes a file at exit when the daemon cannot delete it
+	 * - an I/O error fails the run, after the daemon checks all the files
 	 */
 	@DaemonScheduled(name = "DmnPurgeTempFile", periodInSeconds = 5 * 60)
 	public void deleteOldFiles() {
@@ -103,7 +104,7 @@ public final class ResourceManagerImpl implements ResourceManager {
 		final List<RuntimeException> processIOExceptions = new ArrayList<>();
 		try (Stream<Path> fileStream = Files.list(documentRootFile)) {
 			fileStream.forEach(subFile -> {
-				if (Files.isDirectory(subFile) && Files.isReadable(subFile)) { //canRead for permission issues
+				if (Files.isDirectory(subFile) && Files.isReadable(subFile)) { //isReadable avoids a permission error
 					doDeleteOldFiles(subFile, maxTime);
 				} else {
 					boolean shouldDelete = false;
@@ -124,7 +125,7 @@ public final class ResourceManagerImpl implements ResourceManager {
 			managedIOException(processIOExceptions, e);
 		}
 		if (!processIOExceptions.isEmpty()) {
-			throw processIOExceptions.get(0); //We throw the first exception (for daemon health stats), and log the others
+			throw processIOExceptions.get(0); //throw the first error, so that the daemon stat shows a failure. The log keeps all the errors.
 		}
 	}
 

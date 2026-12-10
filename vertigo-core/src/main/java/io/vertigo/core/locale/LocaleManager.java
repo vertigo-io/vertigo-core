@@ -24,85 +24,63 @@ import java.util.function.Supplier;
 import io.vertigo.core.node.component.Manager;
 
 /**
- * The localization manager for applications managed by Vertigo, 
- * supporting multilingual or more specifically, multidictionary management.
- *
- * External resources are managed in dictionaries, where each resource is identified by a unique key:
- * @see MessageKey. For a given component, the list of keys is ideally implemented as an enumeration.
- * Each key is associated with a resource file, also referred to as a dictionary.
- *
- * If a label is not found in a specific language, a "panic" message is returned indicating the requested language,
- * and a warning is logged.
- *
- * Example panic message:
- * MessageText(null,messageKey.TOTO) in 'fr_FR' : <<fr:TOTO>>
- * MessageText(null,messageKey.TOTO) in 'en' : <<en:TOTO>>
- *
- * Labels can be parameterized.
- *
- * @see LocaleMessageText to create labels connected to the dictionary.
+ * Keeps the messages of the node, with one dictionary for each locale.
+ * - the client adds the messages with a resource bundle and the message keys of an enum
+ * - {@link LocaleMessageText} gives a message text in the current locale
  *
  * @author pchretien
  */
 public interface LocaleManager extends Manager {
 
 	/**
-	 * Registers a strategy to choose a locale.
-	 * 
-	 * @param localeSupplier Supplies a locale in a given context.
+	 * The supplier gives the locale of the current context, for example of the current user.
+	 * The manager accepts only one supplier.
+	 * When the supplier gives null or a locale that the node does not manage, the current locale is the default locale.
 	 */
 	void registerLocaleSupplier(Supplier<Locale> localeSupplier);
 
 	/**
-	 * Registers a strategy to choose a time zone.
-	 * 
-	 * @param zoneSupplier Supplies a time zone in a given context.
+	 * The supplier gives the zone of the current context, for example of the current user.
+	 * The manager accepts only one supplier.
+	 * When the supplier gives null, the current zone is the default zone.
 	 */
 	void registerZoneSupplier(Supplier<ZoneId> zoneSupplier);
 
 	/**
-	 * Adds a resource dictionary.
-	 * All resources identified by a key must be present in the properties file.
-	 * This method is not synchronized and should be called at application startup.
-	 * 
-	 * @param baseName Name and path of the properties file.
-	 * @param enums Enumeration (enum) controlling the managed resources.
+	 * Each locale must have its bundle, with exactly the keys of the enum.
+	 * The manager refuses a key that is already in the dictionary.
+	 * Call it during the boot: the method is not synchronized.
+	 *
+	 * @param baseName the base name of the resource bundle, as in io.vertigo.MyResources
+	 * @param enums the message keys, as given by MyResources.values()
 	 */
 	void add(String baseName, LocaleMessageKey[] enums);
 
 	/**
-	 * Overrides a resource dictionary.
-	 * This method is not synchronized and should be called at application startup.
-	 * It is possible to override only one property or a specific dictionary.
-	 * 
-	 * @param baseName Name and path of the properties file.
-	 * @param enums Enumeration (enum) controlling the managed resources.
+	 * Replaces the messages that the bundle gives, and keeps the other messages.
+	 * A locale can have no bundle, and a bundle can give only some keys of the enum.
+	 * Call it during the boot: the method is not synchronized.
+	 *
+	 * @param baseName the base name of the resource bundle, as in io.vertigo.MyResources
+	 * @param enums the message keys, as given by MyResources.values()
 	 */
 	void override(String baseName, LocaleMessageKey[] enums);
 
 	/**
-	 * Retrieves the unformatted label of a message identified by its key.
-	 * Returns null if the message is not found.
-	 * 
-	 * @param messageKey Message key.
-	 * @param locale Locale.
-	 * @return Unformatted message in the language of the locale.
+	 * @param locale a locale that the node manages
+	 * @return the message without format, or null when the dictionary has no message for the key
 	 */
 	String getMessage(LocaleMessageKey messageKey, Locale locale);
 
 	/**
-	 * Retrieves the current locale, corresponding to the current user if available,
-	 * otherwise corresponds to the application's locale.
-	 * 
-	 * @return Current locale.
+	 * Gives the locale of the registered supplier.
+	 * When there is no supplier or no managed locale, the manager gives the default locale.
 	 */
 	Locale getCurrentLocale();
 
 	/**
-	 * Retrieves the current time zone, corresponding to the current user if available,
-	 * otherwise corresponds to the application's time zone.
-	 * 
-	 * @return Current time zone.
+	 * Gives the zone of the registered supplier.
+	 * When there is no supplier or no zone, the manager gives the default zone.
 	 */
 	ZoneId getCurrentZoneId();
 }

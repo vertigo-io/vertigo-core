@@ -23,14 +23,11 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.VSystemException;
 
 /**
- * Represents a configuration parameter.
+ * A param: a name and a value, kept as a String.
+ * - the name is a list of words, separated by a dot, an underscore or a hyphen
+ * - each word of the name starts with a letter, then has only letters and digits
  *
- * This class allows the creation of configuration parameters, where each
- * parameter is identified by a name and has a corresponding value. The name of
- * a parameter must match a specified pattern, and the value can be of type
- * String, Integer, or boolean.
- *
- * @author: pchretien
+ * @author pchretien
  */
 public record Param(
 		String name,
@@ -38,7 +35,6 @@ public record Param(
 	private static final String TRUE = "true";
 	private static final String FALSE = "false";
 
-	/** Regular expression for paramName. */
 	private static final Pattern REGEX_PARAM_NAME = Pattern
 			.compile("([a-zA-Z][a-zA-Z0-9]*+)([\\._-][a-zA-Z][a-zA-Z0-9]*+){0,200}");
 
@@ -49,33 +45,19 @@ public record Param(
 				.isNotNull(value);
 	}
 
-	/**
-	 * Creates a new Integer parameter.
-	 *
-	 * @param name the name of the parameter
-	 * @param value the value of the parameter
-	 * @return a new parameter
-	 */
 	public static Param of(final String name, final Integer value) {
 		return new Param(name, Integer.toString(value));
 	}
 
-	/**
-	 * Creates a new parameter.
-	 *
-	 * @param name the name of the parameter
-	 * @param value the value of the parameter
-	 * @return a new parameter
-	 */
 	public static Param of(final String name, final String value) {
 		return new Param(name, value);
 	}
 
 	/**
-	 * Returns the parameter as a typed value.
+	 * A boolean value is true or false, in upper case or lower case.
 	 *
-	 * @param paramType the type of the parameter
-	 * @return the value of the parameter
+	 * @param paramType String, Boolean, Integer or Long, or their primitive types
+	 * @throws VSystemException when the type is not supported, or when the value does not convert to it
 	 */
 	public <O> O getValue(final Class<O> paramType) {
 		Assertion.check().isNotNull(paramType);
@@ -83,38 +65,18 @@ public record Param(
 		return (O) parse(name, paramType, value);
 	}
 
-	/**
-	 * Returns the parameter as a String.
-	 *
-	 * @return the value of the parameter
-	 */
 	public String getValueAsString() {
 		return getValue(String.class);
 	}
 
-	/**
-	 * Returns the parameter as an int.
-	 *
-	 * @return the value of the parameter
-	 */
 	public int getValueAsInt() {
 		return getValue(int.class);
 	}
 
-	/**
-	 * Returns the parameter as a long.
-	 *
-	 * @return the value of the parameter
-	 */
 	public long getValueAsLong() {
 		return getValue(long.class);
 	}
 
-	/**
-	 * Returns the parameter as a boolean.
-	 *
-	 * @return the value of the parameter
-	 */
 	public boolean getValueAsBoolean() {
 		return getValue(boolean.class);
 	}

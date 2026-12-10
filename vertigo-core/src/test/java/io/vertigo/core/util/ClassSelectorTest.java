@@ -38,10 +38,6 @@ import io.vertigo.core.util.data.SAnnotationA;
 import io.vertigo.core.util.data.SB;
 import io.vertigo.core.util.data.SC;
 
-/**
- * Junit test of the Selector Class.
- * @author mlaroche
- */
 public final class ClassSelectorTest {
 
 	private static final String TEST_CLASSES_PACKAGE = "io.vertigo.core.util.data";
@@ -176,7 +172,7 @@ public final class ClassSelectorTest {
 				.filterClasses(ClassConditions.interfaces().negate())
 				.findClasses();
 		// ---
-		Assertions.assertEquals(4, result.size()); // SA SC SD and SAbstractC
+		Assertions.assertEquals(4, result.size()); // SA SC SD and SAbstractD
 	}
 
 }

@@ -12,17 +12,20 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import io.vertigo.arch.ArchChecker;
 
 /**
- * Fluent builder for {@link ArchConfig}.
- * Entry point: {@code ArchScope.in("io.vertigo.acme.**")}.
+ * Builds an {@link ArchConfig} in Java.
+ * - {@link ArchConfig#builder(String)} starts the builder
+ * - path, deps and description apply to the current module: the last one that {@link #module(String)} declared
  *
- * <pre>{@code
- * ArchScope.in("io.vertigo.acme.**")
- *     .exclude("java.**", "io.vertigo.core.**")
- *     .lib("gson", "com.google.gson.**")
- *     .module("api").path("io.vertigo.acme.api.**")
- *     .module("impl").path("io.vertigo.acme.impl.**").deps("api", "gson")
- *     .check(classes);
- * }</pre>
+ * For example:
+ *
+ *     ArchConfig.builder("io.vertigo.acme.**")
+ *         .exclude("java.**", "io.vertigo.core.**")
+ *         .lib("gson", "com.google.gson.**")
+ *         .module("api").path("io.vertigo.acme.api.**")
+ *         .module("impl").path("io.vertigo.acme.impl.**").deps("api", "gson")
+ *         .check(classes);
+ *
+ * @author pchretien
  */
 public final class ArchConfigBuilder {
 	private final String scopePath;
@@ -35,7 +38,7 @@ public final class ArchConfigBuilder {
 	private boolean noCycle;
 	private boolean noDirectImplDep;
 
-	// pending module being assembled
+	// the current module: it goes into modules at the next call to module() or build()
 	private String pendingModuleName;
 	private String pendingModulePath;
 	private String pendingModuleDescription;
@@ -47,24 +50,24 @@ public final class ArchConfigBuilder {
 		this.scopePath = scopePath;
 	}
 
-	/** Sets the human-readable description of the scope, or of the current module if called after module(). */
+	/** Sets the description of the current module, or of the scope before the first call to {@link #module(String)}. */
 	public ArchConfigBuilder description(final String description) {
 		if (pendingModuleName != null) {
 			pendingModuleDescription = description;
 		} else {
-			//on est encore dans le scope
+			//no module yet: the description is for the scope
 			scopeDescription = description;
 		}
 		return this;
 	}
 
-	/** Adds one or more package patterns that are globally allowed for all modules. */
+	/** Removes these package paths from the scope. Each module can depend on them. */
 	public ArchConfigBuilder exclude(final String... patterns) {
 		excludes.addAll(Arrays.asList(patterns));
 		return this;
 	}
 
-	/** Declares a named external library that modules can opt into via deps(). */
+	/** Declares an external lib, with its package path. A module that depends on it gives its name to {@link #deps(String...)}. */
 	public ArchConfigBuilder lib(final String name, final String pattern) {
 		Objects.requireNonNull(name, "lib name is required");
 		Objects.requireNonNull(pattern, "lib pattern is required");
@@ -73,7 +76,7 @@ public final class ArchConfigBuilder {
 		return this;
 	}
 
-	/** Starts defining a new module. Flushes any previously pending module. */
+	/** Declares a module and makes it the current module. */
 	public ArchConfigBuilder module(final String name) {
 		Objects.requireNonNull(name, "module name is required");
 		//---
@@ -86,7 +89,11 @@ public final class ArchConfigBuilder {
 		return this;
 	}
 
-	/** Sets the package path for the current module (optional — defaults to scope prefix + module name). */
+	/**
+	 * Sets the package path of the current module.
+	 * Without this call, the scope "io.vertigo.acme.**" and the module "api" give the path "io.vertigo.acme.api.**".
+	 * A call before {@link #module(String)} throws an IllegalStateException.
+	 */
 	public ArchConfigBuilder path(final String path) {
 		Objects.requireNonNull(path, "module path is required");
 		if (pendingModuleName == null) {
@@ -96,7 +103,10 @@ public final class ArchConfigBuilder {
 		return this;
 	}
 
-	/** Sets the allowed dependencies for the current module. */
+	/**
+	 * Sets the dependencies of the current module, by the names of other modules or of libs.
+	 * A call before {@link #module(String)} throws an IllegalStateException.
+	 */
 	public ArchConfigBuilder deps(final String... deps) {
 		if (pendingModuleName == null) {
 			throw new IllegalStateException("call module() before deps()");
@@ -105,7 +115,7 @@ public final class ArchConfigBuilder {
 		return this;
 	}
 
-	/** Enables a directive by name ({@code "no-cycle"} or {@code "no-direct-impl-dep"}). */
+	/** Enables a directive: "no-cycle" or "no-direct-impl-dep". Another name throws an IllegalArgumentException. */
 	public ArchConfigBuilder directive(final String name) {
 		Objects.requireNonNull(name, "directive name is required");
 		//---
@@ -118,7 +128,6 @@ public final class ArchConfigBuilder {
 		return this;
 	}
 
-	/** Builds the {@link ArchConfig}. */
 	public ArchConfig build() {
 		flushPendingModule();
 		final var scope = new ArchScope(scopePath, scopeDescription,
@@ -129,7 +138,7 @@ public final class ArchConfigBuilder {
 				new ArchDirectives(noCycle, noDirectImplDep));
 	}
 
-	/** Builds the config and runs all architecture checks against the given classes. */
+	/** Builds the config, then checks the classes against it. A rule that fails throws an AssertionError. */
 	public void check(final JavaClasses classes) {
 		ArchChecker.check(classes, build());
 	}
@@ -146,7 +155,6 @@ public final class ArchConfigBuilder {
 		modules.put(pendingModuleName, new ArchModule(resolvedPath, pendingModuleDescription, pendingModuleDeps));
 	}
 
-	/** Derives a default module path from the scope path and the module name. */
 	private String defaultPath(final String moduleName) {
 		if (scopePath.endsWith(".**")) {
 			return scopePath.substring(0, scopePath.length() - 2) + moduleName + ".**";

@@ -37,15 +37,12 @@ import java.util.stream.Stream;
 import io.vertigo.core.util.ClassUtil;
 
 /**
- * Utility class for selecting and filtering classes through reflection.
- * Provides a fluent API for:
- * - 1. Defining class scope by packages or explicit classes
- * - 2. Filtering classes, methods and fields by predicates
- * - 3. Finding matching elements with type safety
- * - Supporting annotation-based filtering
- * - Enabling component scanning and introspection
+ * Selects classes, methods and fields by reflection, in a chain of calls.
+ * - from() sets the scope: a package, one class or a collection of classes
+ * - filterClasses, filterMethods and filterFields add predicates
+ * - findClasses, findMethods and findFields return the result
  *
- * Usage example:
+ * Example:
  * ClassSelector.from("com.example")
  *   .filterClasses(ClassConditions.annotatedWith(MyAnnotation.class))
  *   .filterMethods(MethodConditions.annotatedWith(MyMethodAnnotation.class))
@@ -67,24 +64,12 @@ public final class ClassSelector {
 		this.classes = classes;
 	}
 
-	/**
-	 * Adds a set of classes to the scope.
-	 *
-	 * @param classes a supplier of classes
-	 * @return the selector
-	 */
 	public static ClassSelector from(final Collection<Class> classes) {
 		Assertion.check().isNotNull(classes);
 		//---
 		return new ClassSelector(new HashSet(classes));
 	}
 
-	/**
-	 * Adds a class to the scope.
-	 *
-	 * @param clazz the class to add
-	 * @return the selector
-	 */
 	public static ClassSelector from(final Class clazz) {
 		Assertion.check().isNotNull(clazz);
 		//---
@@ -92,10 +77,9 @@ public final class ClassSelector {
 	}
 
 	/**
-	 * Adds all the classes with a package prefix in the scope.
-	 *
-	 * @param packageName the root package
-	 * @return the selector
+	 * The scope is the classes of the package and of its sub-packages.
+	 * The context class loader finds them in directories and in jar files.
+	 * Each class is loaded and initialized.
 	 */
 	public static ClassSelector from(final String packageName) {
 		Assertion.check().isNotBlank(packageName);
@@ -154,9 +138,8 @@ public final class ClassSelector {
 	}
 
 	/**
-	 * Filters field with a predicate.
-	 * @param fieldPredicate the predicate
-	 * @return the selector
+	 * Adds a predicate on the declared fields. All the field predicates must match.
+	 * findClasses and findMethods keep a class only when one of its fields matches, or when it declares no field.
 	 */
 	public ClassSelector filterFields(final Predicate<Field> fieldPredicate) {
 		Assertion.check().isNotNull(fieldPredicate);
@@ -166,9 +149,8 @@ public final class ClassSelector {
 	}
 
 	/**
-	 * Filters method with a predicate.
-	 * @param methodPredicate the predicate
-	 * @return the selector
+	 * Adds a predicate on the declared methods. All the method predicates must match.
+	 * findClasses and findFields keep a class only when one of its methods matches, or when it declares no method.
 	 */
 	public ClassSelector filterMethods(final Predicate<Method> methodPredicate) {
 		Assertion.check().isNotNull(methodPredicate);
@@ -178,9 +160,7 @@ public final class ClassSelector {
 	}
 
 	/**
-	 * Filters classes with a predicate.
-	 * @param classPredicate the predicate
-	 * @return the selector
+	 * Adds a predicate on the classes. All the class predicates must match.
 	 */
 	public ClassSelector filterClasses(final Predicate<Class> classPredicate) {
 		Assertion.check().isNotNull(classPredicate);
@@ -189,10 +169,6 @@ public final class ClassSelector {
 		return this;
 	}
 
-	/**
-	 * Find the classes matching the requirements and with method matching the requirements.
-	 * @return the classes matching the selector
-	 */
 	public Collection<Class> findClasses() {
 		return classes
 				.stream()
@@ -203,8 +179,8 @@ public final class ClassSelector {
 	}
 
 	/**
-	 * Find the methods matching the requirements and with method matching the requirements.
-	 * @return the classes matching the selector
+	 * Returns the matching methods that the selected classes declare, each with its class.
+	 * Inherited methods are not in the result.
 	 */
 	public Collection<Tuple<Class, Method>> findMethods() {
 		return classes
@@ -218,8 +194,8 @@ public final class ClassSelector {
 	}
 
 	/**
-	 * Finds the fields matching the requirements with the associatedClass.
-	 * @return the classes matching the selector
+	 * Returns the matching fields that the selected classes declare, each with its class.
+	 * Inherited fields are not in the result.
 	 */
 	public Collection<Tuple<Class, Field>> findFields() {
 		return classes
@@ -234,45 +210,40 @@ public final class ClassSelector {
 
 	private Predicate<Class> filterClassesBasedOnMethods() {
 		return clazz -> {
-			//We don't want to load all declared methods if we don't care
+			//With no method predicate, do not load the declared methods
 			if (ALWAYS_TRUE.equals(methodPredicates) || clazz.getDeclaredMethods().length == 0) {
-				// no methodPredicate
-				// or no declaring method
-				// so we keep it
+				// no method predicate,
+				// or no declared method,
+				// so keep the class
 				return true;
 			}
-			// methods are declared so we check if a method match the requirements
+			// keep the class when one of its declared methods matches
 			return Stream.of(clazz.getDeclaredMethods()).anyMatch(methodPredicates);
 		};
 	}
 
 	private Predicate<Class> filterClassesBasedOnFields() {
 		return clazz -> {
-			//We don't want to load all field if we don't care
+			//With no field predicate, do not load the declared fields
 			if (ALWAYS_TRUE.equals(fieldPredicates) || clazz.getDeclaredFields().length == 0) {
-				// no fieldPredicates
-				// or no declaring field
-				// so we keep it
+				// no field predicate,
+				// or no declared field,
+				// so keep the class
 				return true;
 			}
-			// fields are declared so we check if a field match the requirements
+			// keep the class when one of its declared fields matches
 			return Stream.of(clazz.getDeclaredFields()).anyMatch(fieldPredicates);
 		};
 	}
 
 	/**
-	 * Utility class for method selection predicates.
+	 * Predicates for {@link ClassSelector#filterMethods}.
 	 */
 	public static final class MethodConditions {
 		private MethodConditions() {
 			//stateless
 		}
 
-		/**
-		 * Creates predicate for methods with specific annotation.
-		 * @param annotationClass Target annotation
-		 * @return Predicate for method selection
-		 */
 		public static Predicate<Method> annotatedWith(final Class<? extends Annotation> annotationClass) {
 			Assertion.check().isNotNull(annotationClass);
 			//---
@@ -281,18 +252,13 @@ public final class ClassSelector {
 	}
 
 	/**
-	 * Utility class for field selection predicates.
+	 * Predicates for {@link ClassSelector#filterFields}.
 	 */
 	public static final class FieldConditions {
 		private FieldConditions() {
 			//stateless
 		}
 
-		/**
-		 * Creates predicate for fields with specific annotation.
-		 * @param annotationClass Target annotation
-		 * @return Predicate for field selection
-		 */
 		public static Predicate<Field> annotatedWith(final Class<? extends Annotation> annotationClass) {
 			Assertion.check().isNotNull(annotationClass);
 			//---
@@ -301,18 +267,13 @@ public final class ClassSelector {
 	}
 
 	/**
-	 * Utility class for class selection predicates.
+	 * Predicates for {@link ClassSelector#filterClasses}.
 	 */
 	public static final class ClassConditions {
 		private ClassConditions() {
 			//stateless
 		}
 
-		/**
-		 * Creates predicate for classes with specific annotation.
-		 * @param annotationClass Target annotation
-		 * @return Predicate for class selection
-		 */
 		public static Predicate<Class> annotatedWith(final Class<? extends Annotation> annotationClass) {
 			Assertion.check().isNotNull(annotationClass);
 			//---
@@ -320,9 +281,7 @@ public final class ClassSelector {
 		}
 
 		/**
-		 * Creates predicate for classes extending or implementing a type.
-		 * @param clazz Base type to check
-		 * @return Predicate for class selection
+		 * Matches the classes that extend or implement clazz, and clazz itself.
 		 */
 		public static Predicate<Class> subTypeOf(final Class clazz) {
 			Assertion.check().isNotNull(clazz);
@@ -331,16 +290,14 @@ public final class ClassSelector {
 		}
 
 		/**
-		 * Creates predicate for abstract classes (excluding interfaces).
-		 * @return Predicate for class selection
+		 * Matches the abstract classes, but not the interfaces.
 		 */
 		public static Predicate<Class> isAbstract() {
 			return clazz -> !clazz.isInterface() && Modifier.isAbstract(clazz.getModifiers());
 		}
 
 		/**
-		 * Creates predicate for interface types.
-		 * @return Predicate for class selection
+		 * Matches the interfaces, and the annotation types too.
 		 */
 		public static Predicate<Class> interfaces() {
 			return Class::isInterface;

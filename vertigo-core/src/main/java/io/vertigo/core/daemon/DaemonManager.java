@@ -22,25 +22,16 @@ import java.util.List;
 import io.vertigo.core.node.component.Manager;
 
 /**
- * Manages daemons.
- * A daemon is a technical component as opposed to a job or batch.
- * DaemonManager extends the functionality of the Manager interface.
+ * Schedules the daemons of the node.
+ * - each daemon definition starts its schedule at the end of the boot
+ * - the first run of a daemon starts one period after its schedule starts
  *
- * This interface defines methods for managing and interacting with daemons.
- * Daemons are technical components that are expected to run continuously in the background.
- *
- * @author: mlaroche, pchretien, npiedeloup
- *
- * @see Manager
+ * @author mlaroche, pchretien, npiedeloup
  */
 public interface DaemonManager extends Manager {
 	/**
-     * Provides a snapshot or copy of the execution statistics for all managed daemons.
-     *
-     * The returned list of DaemonStat objects contains information about the current
-     * execution statistics of each daemon managed by this DaemonManager.
-     *
-     * @return a list of DaemonStat objects representing the execution statistics of managed daemons.
-     */
+	 * Gives one stat for each scheduled daemon.
+	 * Each stat is a copy: later runs do not change it.
+	 */
 	List<DaemonStat> getStats();
 }

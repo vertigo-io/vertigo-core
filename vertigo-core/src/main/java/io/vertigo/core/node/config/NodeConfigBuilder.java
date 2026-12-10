@@ -28,7 +28,11 @@ import io.vertigo.core.lang.ListBuilder;
 import io.vertigo.core.node.component.ComponentInitializer;
 
 /**
- * The NodeConfigBuilder builder allows you to create an NodeConfig using a fluent, simple style .
+ * - each with method accepts one call only
+ * - the default appName is "myApp"
+ * - the default nodeId is a random UUID
+ * - the default boot config is the result of BootConfig.builder().build()
+ * - by default, no flag is active
  *
  * @author npiedeloup, pchretien
  */
@@ -43,17 +47,9 @@ public final class NodeConfigBuilder implements Builder<NodeConfig> {
 	private BootConfig myBootConfig;
 	private final ListBuilder<ComponentInitializerConfig> myComponentInitializerConfigsBuilder = new ListBuilder<>();
 
-	/**
-	 * Constructor.
-	 */
 	NodeConfigBuilder() {
 	}
 
-	/**
-	 * Opens the bootConfigBuilder.
-	 * There is exactly one BootConfig per NodeConfig.
-	 * @return this builder
-	 */
 	public NodeConfigBuilder withBoot(final BootConfig bootConfig) {
 		Assertion.check()
 				.isNull(myBootConfig, "boot is already set")
@@ -63,11 +59,6 @@ public final class NodeConfigBuilder implements Builder<NodeConfig> {
 		return this;
 	}
 
-	/**
-	 * Keep track of activeFlags use for NodeConfig creation.
-	 * @param activeFlags flags active for this node
-	 * @return this builder
-	 */
 	public NodeConfigBuilder withActiveFlags(final Set<String> activeFlags) {
 		Assertion.check()
 				.isNull(myActiveFlags, "activeFlags is already set")
@@ -77,11 +68,6 @@ public final class NodeConfigBuilder implements Builder<NodeConfig> {
 		return this;
 	}
 
-	/**
-	 * Associate a common name that define the application as a whole. (ex: Facebook, Pharos...) (myApp by default)
-	 * @param appName the node name
-	 * @return this builder
-	 */
 	public NodeConfigBuilder withAppName(final String appName) {
 		Assertion.check()
 				.isNull(myAppName, "appName '{0}' is not allowed. appName is already defined as '{1}'", appName, myAppName)
@@ -92,11 +78,6 @@ public final class NodeConfigBuilder implements Builder<NodeConfig> {
 
 	}
 
-	/**
-	 * Associate an id to the current node (random UUID by default)
-	 * @param nodeId the node id
-	 * @return this builder
-	 */
 	public NodeConfigBuilder withNodeId(final String nodeId) {
 		Assertion.check()
 				.isNull(myNodeId, "nodeId '{0}' is not allowed. nodeId is already defined as '{1}'", nodeId, myNodeId)
@@ -108,9 +89,7 @@ public final class NodeConfigBuilder implements Builder<NodeConfig> {
 	}
 
 	/**
-	 * Associate an optional endPoint to reach the current node.
-	 * @param endPoint the endPoint to reach the node (protocol:port//host)
-	 * @return this builder
+	 * @param endPoint the address to reach this node, for example "http://localhost/"
 	 */
 	public NodeConfigBuilder withEndPoint(final String endPoint) {
 		Assertion.check()
@@ -122,11 +101,6 @@ public final class NodeConfigBuilder implements Builder<NodeConfig> {
 
 	}
 
-	/**
-	 * Adds an initializer to the current config.
-	 * @param componentInitializerClass Class of the initializer
-	 * @return this builder
-	 */
 	public NodeConfigBuilder addInitializer(final Class<? extends ComponentInitializer> componentInitializerClass) {
 		Assertion.check().isNotNull(componentInitializerClass);
 		//---
@@ -135,9 +109,7 @@ public final class NodeConfigBuilder implements Builder<NodeConfig> {
 	}
 
 	/**
-	 * Adds a a moduleConfig.
-	 * @param moduleConfig the moduleConfig
-	 * @return this builder
+	 * The node loads the modules in the order of the calls.
 	 */
 	public NodeConfigBuilder addModule(final ModuleConfig moduleConfig) {
 		Assertion.check().isNotNull(moduleConfig);
@@ -146,10 +118,6 @@ public final class NodeConfigBuilder implements Builder<NodeConfig> {
 		return this;
 	}
 
-	/**
-	 * Builds the nodeConfig.
-	 * @return nodeConfig.
-	 */
 	@Override
 	public NodeConfig build() {
 		if (myAppName == null) {

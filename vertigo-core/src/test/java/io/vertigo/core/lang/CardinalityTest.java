@@ -41,11 +41,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * Cardinality.
- *
- * @author mlaroche.
- */
 public final class CardinalityTest {
 
 	@Test

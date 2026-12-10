@@ -24,9 +24,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
 /**
- * For declaring a feature by it's name in the manifest
- * @author mlaroche
+ * Marks a method of {@link Features} as a feature, with the name that a YAML config uses.
+ * - the method has no parameter, or one Param... parameter
  *
+ * @author mlaroche
  */
 @Retention(RUNTIME)
 @Target(METHOD)

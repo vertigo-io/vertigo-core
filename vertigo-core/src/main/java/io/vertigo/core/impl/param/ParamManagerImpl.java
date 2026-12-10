@@ -27,19 +27,15 @@ import io.vertigo.core.param.Param;
 import io.vertigo.core.param.ParamManager;
 
 /**
- * This class implements the default paramManager.
- *
- * The strategy to access params is defined by a list of plugins.
+ * Default {@link ParamManager}.
+ * - the manager asks its plugins in order and keeps the first value
+ * - getParam throws an IllegalArgumentException when no plugin has the param
  *
  * @author pchretien, npiedeloup
  */
 public final class ParamManagerImpl implements ParamManager {
 	private final List<ParamPlugin> paramPlugins;
 
-	/**
-	 * Constructor.
-	 * @param paramPlugins the list of plugins
-	 */
 	@Inject
 	public ParamManagerImpl(final List<ParamPlugin> paramPlugins) {
 		Assertion.check().isNotNull(paramPlugins);
@@ -47,7 +43,6 @@ public final class ParamManagerImpl implements ParamManager {
 		this.paramPlugins = paramPlugins;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Param getParam(final String paramName) {
 		return getOptionalParam(paramName)

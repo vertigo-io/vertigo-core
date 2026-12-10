@@ -22,33 +22,16 @@ import java.net.URL;
 import io.vertigo.core.node.component.Manager;
 
 /**
- * Resource Managers for resource selection.
- * Resources are identified by a URL.
- * This URL can be
- *  - relative to the application's classpath in the case of a Java application
- *  - relative to the context of the WEB application
+ * Resolves the URL of a resource, for example a file of the classpath or a local file.
  *
- * The resource can also be resolved ad-hoc by creating a specific resolution plugin.
- *
- * Configuration files are to be considered as resources.
- * Example:
- *   classpath:
- *       /myproject/components/components-config.dtd
- *   web:
- *       /WEB-INF/components-config.xml
- *
- * The implementation allows defining a list of several resource resolution plugins.
- * It is also possible to register specific @see ResourceResolverPlugin. (For example, to store resources in a database)
- *
- * @author: pchretien
+ * @author pchretien
  */
 public interface ResourceManager extends Manager {
-    /**
-     * Returns a URL from its 'string' representation.
-     *
-     * @param resource URL of the resource (string representation)
-     * @return URL associated with the resource (NotNull)
-     */
+	/**
+	 * The resource must exist: else the method throws an exception.
+	 *
+	 * @param resource a classpath path, a file path or a URL: the plugins of the node decide which forms they accept
+	 */
 	URL resolve(final String resource);
 
 }

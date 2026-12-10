@@ -30,7 +30,11 @@ import io.vertigo.core.analytics.trace.Tracer;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * A tracer collects information during the execution of a process.
+ * Default {@link Tracer}, which fills the builder of one span.
+ * - when the tracer closes, it builds the span
+ * - a child span goes to the builder of the parent tracer
+ * - a root span goes to the consumer
+ * - the tracer logs an error of the consumer, and does not throw it
  *
  * @author npiedeloup
  */
@@ -44,12 +48,10 @@ final class TracerImpl implements Tracer, AutoCloseable {
 	private final TraceSpanBuilder spanBuilder;
 
 	/**
-	 * Constructor.
+	 * The span starts now.
 	 *
-	 * @param parentOpt Optional Parent of this tracer
-	 * @param category the category where the process is stored
-	 * @param name the name that identified the process
-	 * @param consumer Consumer of this process after closing
+	 * @param consumer gets the span when it ends, if it is a root span
+	 * @param parentOptSupplier gives the parent tracer when this tracer closes, or empty for a root span
 	 */
 	TracerImpl(
 			final String category,
@@ -72,7 +74,6 @@ final class TracerImpl implements Tracer, AutoCloseable {
 		}
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Tracer incMeasure(final String name, final double value) {
 		Assertion.check().isNotBlank(name);
@@ -81,7 +82,6 @@ final class TracerImpl implements Tracer, AutoCloseable {
 		return this;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Tracer setMeasure(final String name, final double value) {
 		Assertion.check().isNotBlank(name);
@@ -90,7 +90,6 @@ final class TracerImpl implements Tracer, AutoCloseable {
 		return this;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Tracer setMetadata(final String name, final String value) {
 		Assertion.check()
@@ -101,7 +100,6 @@ final class TracerImpl implements Tracer, AutoCloseable {
 		return this;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Tracer setTag(final String name, final String value) {
 		Assertion.check()
@@ -112,20 +110,19 @@ final class TracerImpl implements Tracer, AutoCloseable {
 		return this;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void close() {
 		final TraceSpan span = spanBuilder.build();
 
 		final Optional<TracerImpl> parentOpt = parentOptSupplier.get();
 		if (parentOpt.isPresent()) {
-			//when the current process is a subProcess, it's finished and must be added to the parent
+			//a child span goes to the builder of its parent
 			parentOpt.get().spanBuilder.addChildSpan(span);
 		} else {
 			try {
-				//when the current process is the root process, it's finished and must be sent to the connector
+				//a root span goes to the consumer
 				consumer.accept(span);
-			} catch (final Throwable th) {//catch Throwable : We must ensure there is no exception here : it will be loose
+			} catch (final Throwable th) {//catch Throwable: an error of the consumer must not reach the caller of the trace
 				if (logStackTraceCounter % 100 == 0) {
 					logger.warn("Error while closing process (error in consumer " + consumer.getClass().getName() + ").", th);
 				} else {
@@ -136,21 +133,11 @@ final class TracerImpl implements Tracer, AutoCloseable {
 		}
 	}
 
-	/**
-	 * Marks this tracer as succeeded.
-	 *
-	 * @return this tracer
-	 */
 	Tracer markAsSucceeded() {
 		spanBuilder.markAsSucceeded();
 		return this;
 	}
 
-	/**
-	 * Marks this tracer as Failed.
-	 *
-	 * @return this tracer
-	 */
 	Tracer markAsFailed(final Throwable t) {
 		spanBuilder.markAsFailed(t);
 		return this;

@@ -44,7 +44,11 @@ import io.vertigo.core.node.definition.DefinitionSpace;
 import io.vertigo.core.node.definition.SimpleDefinitionProvider;
 
 /**
- * Main analytics manager implementation.
+ * Default {@link AnalyticsManager}.
+ * - when the node starts, it registers a definition for each health check and each metric supplier of the components
+ * - it gives each span to all the connectors
+ * - every hour, two daemons give all the health checks and all the metrics to the connectors
+ * - without a connector, the two daemons do nothing
  *
  * @author pchretien
  */
@@ -54,18 +58,13 @@ public final class AnalyticsManagerImpl implements AnalyticsManager, SimpleDefin
 
 	private final boolean enabled;
 
-	/**
-	 * Constructor.
-	 *
-	 * @param processConnectorPlugins list of connectors to trace processes
-	 */
 	@Inject
 	public AnalyticsManagerImpl(
 			final List<AnalyticsConnectorPlugin> processConnectorPlugins) {
 		Assertion.check().isNotNull(processConnectorPlugins);
 		//---
 		this.processConnectorPlugins = processConnectorPlugins;
-		// by default if no connector is defined we disable the collect
+		// without a connector, the daemons do nothing
 		enabled = !this.processConnectorPlugins.isEmpty();
 	}
 
@@ -73,7 +72,7 @@ public final class AnalyticsManagerImpl implements AnalyticsManager, SimpleDefin
 	public List<? extends Definition> provideDefinitions(final DefinitionSpace definitionSpace) {
 		Assertion.check().isNotNull(definitionSpace);
 		//---
-		// we need to unwrap the component to scan the real class and not the enhanced version
+		// unwrap each component: the scan must read its real class, not the proxy of the aspects
 		final AspectPlugin aspectPlugin = Node.getNode().getNodeConfig().bootConfig().aspectPlugin();
 		return Node.getNode().getComponentSpace().keySet()
 				.stream()
@@ -85,9 +84,8 @@ public final class AnalyticsManagerImpl implements AnalyticsManager, SimpleDefin
 				.toList();
 	}
 
-	/*----------------- Process ------------------*/
+	/*----------------- Trace ------------------*/
 
-	/** {@inheritDoc} */
 	@Override
 	public void trace(final String category, final String name, final Consumer<Tracer> consumer) {
 		Assertion.check()
@@ -98,7 +96,6 @@ public final class AnalyticsManagerImpl implements AnalyticsManager, SimpleDefin
 		TracerProviderUtil.trace(category, name, consumer, this::onClose);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public <O> O traceWithReturn(final String category, final String name, final Function<Tracer, O> function) {
 		Assertion.check()
@@ -109,7 +106,6 @@ public final class AnalyticsManagerImpl implements AnalyticsManager, SimpleDefin
 		return TracerProviderUtil.traceWithReturn(category, name, function, this::onClose);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void addSpan(final TraceSpan process) {
 		Assertion.check().isNotNull(process);
@@ -117,7 +113,6 @@ public final class AnalyticsManagerImpl implements AnalyticsManager, SimpleDefin
 		onClose(process);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Optional<Tracer> getCurrentTracer() {
 		return TracerProviderUtil.getCurrentTracer();
@@ -133,7 +128,7 @@ public final class AnalyticsManagerImpl implements AnalyticsManager, SimpleDefin
 	/*----------------- Health ------------------*/
 
 	/**
-	 * Daemon to retrieve healthChecks and add them to the connectors
+	 * Runs all the health checks and gives the results to each connector.
 	 */
 	@DaemonScheduled(name = "DmnAnalyticsHealth", periodInSeconds = 60 * 60) //every hour
 	public void sendHealthChecks() {
@@ -159,7 +154,7 @@ public final class AnalyticsManagerImpl implements AnalyticsManager, SimpleDefin
 	/*----------------- Metrics ------------------*/
 
 	/**
-	 * Daemon to retrieve metrics and add them to the connectors
+	 * Asks all the metric suppliers for their metrics and gives the metrics to each connector.
 	 */
 	@DaemonScheduled(name = "DmnAnalyticsMetric", periodInSeconds = 60 * 60) //every hour
 	public void sendMetrics() {

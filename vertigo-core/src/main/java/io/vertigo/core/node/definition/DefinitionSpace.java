@@ -20,45 +20,27 @@ package io.vertigo.core.node.definition;
 import java.util.Set;
 
 /**
- * DefinitionSpace represents a space for managing and resolving definitions.
- * It is not thread-safe.
- * Definitions within this space can be checked, resolved, and retrieved based on their names and types.
+ * The space where the node registers all the definitions during the boot.
+ * - the key of a definition is its name: the prefix, then the short name
  *
  * @author mlaroche, pchretien
  */
 public interface DefinitionSpace {
 
-	/**
-	 * Checks if this container contains a definition with the specified name.
-	 *
-	 * @param name the name of the definition to check
-	 * @return true if the definition is already registered, false otherwise
-	 */
 	boolean contains(String name);
 
 	/**
-	 * Resolves a definition from its name and class type.
-	 *
-	 * @param <D>   Type of the definition
-	 * @param name  the name of the definition to resolve
-	 * @param clazz the class type of the definition
-	 * @return the resolved definition
+	 * Fails when no definition has this name, or when the definition is not of this class.
 	 */
 	<D extends Definition> D resolve(String name, Class<D> clazz);
 
 	/**
-	 * Gets a list of all types of definitions managed within this space.
-	 *
-	 * @return a set of classes representing the types of definitions
+	 * @return the concrete class of each definition
 	 */
 	Set<Class<? extends Definition>> getAllTypes();
 
 	/**
-	 * Gets an ordered set of all objects for a specified definition type.
-	 *
-	 * @param <C>   Type of the definition
-	 * @param clazz the class type of the definition
-	 * @return an ordered set of all objects for the specified definition type
+	 * @return the definitions of this class or of its subclasses. The order is not guaranteed.
 	 */
 	<C extends Definition> Set<C> getAll(Class<C> clazz);
 }

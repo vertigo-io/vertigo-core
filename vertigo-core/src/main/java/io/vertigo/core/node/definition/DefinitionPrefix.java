@@ -23,15 +23,15 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**Each definition has a prefix
+/**
+ * The prefix that starts the name of each definition of the annotated class.
+ * - a subclass gets the prefix of its parent class
+ *
  * @author pchretien
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Inherited
 @Target({ ElementType.TYPE })
 public @interface DefinitionPrefix {
-	/**
-	 * Prefix for the definition.
-	 */
 	String value();
 }

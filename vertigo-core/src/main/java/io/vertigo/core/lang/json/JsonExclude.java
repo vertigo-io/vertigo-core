@@ -23,11 +23,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks fields or types to be excluded from JSON serialization and deserialization.
- * Used to control which properties are processed during JSON operations.
- * Can be applied to:
- * - Fields: Skip specific properties
- * - Types: Exclude entire classes
+ * Marks a field that the Gson of {@link CoreJsonAdapters} does not write.
+ * - the field is still read from JSON
+ * - on a type, {@link CoreJsonAdapters} ignores this annotation
  *
  * @author pchretien
  */

@@ -44,7 +44,8 @@ import io.vertigo.core.plugins.component.aop.bytebuddy.ByteBuddyAspectPlugin;
 import io.vertigo.core.resource.ResourceManager;
 
 /**
- * Configuration.
+ * - build adds the ResourceManager, the ParamManager, the DaemonManager and the AnalyticsManager
+ * - call build once only: each call adds these components again
  *
  * @author npiedeloup, pchretien
  */
@@ -55,18 +56,13 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 	private final List<ComponentConfig> myComponentConfigs = new ArrayList<>();
 	private final List<PluginConfig> myPluginConfigs = new ArrayList<>();
 
-	/**
-	 * @param nodeConfigBuilder Parent NodeConfig builder
-	 */
 	BootConfigBuilder() {
 	}
 
 	/**
-	 * Opens the boot module.
-	 * There is exactly one BootConfig per NodeConfig.
+	 * Adds the LocaleManager. The first locale is the default locale. The default zone is the zone of the system.
 	 *
-	 * @param locales a string which contains all the locales separated with a simple comma : ',' .
-	 * @return this builder
+	 * @param locales the locales separated by commas, each in the format language[_COUNTRY[_variant]], for example "fr_FR,en"
 	 */
 	public BootConfigBuilder withLocales(final String locales) {
 		Assertion.check().isNotBlank(locales);
@@ -79,13 +75,10 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 	}
 
 	/**
-	 * Opens the boot module.
-	 * There is exactly one BootConfig per NodeConfig.
-	 * With a default ZoneId for DateTime formatter.
+	 * Adds the LocaleManager. The first locale is the default locale.
 	 *
-	 * @param locales a string which contains all the locales separated with a simple comma : ',' .
-	 * @param defaultZoneId a string which contains defaultZoneId.
-	 * @return this builder
+	 * @param locales the locales separated by commas, each in the format language[_COUNTRY[_variant]], for example "fr_FR,en"
+	 * @param defaultZoneId a ZoneId, for example "Europe/Paris"
 	 */
 	public BootConfigBuilder withLocalesAndDefaultZoneId(final String locales, final String defaultZoneId) {
 		Assertion.check()
@@ -100,11 +93,6 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 		return this;
 	}
 
-	/**
-	 * Adds parameters
-	 * @param logConfig Config of logs
-	 * @return this builder
-	 */
 	public BootConfigBuilder withLogConfig(final LogConfig logConfig) {
 		Assertion.check()
 				.isNotNull(logConfig);
@@ -114,8 +102,7 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 	}
 
 	/**
-	 * Enables verbosity during startup
-	 * @return this builder
+	 * The node prints its config when it starts.
 	 */
 	public BootConfigBuilder verbose() {
 		myVerbose = true;
@@ -123,8 +110,7 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 	}
 
 	/**
-	 * @param aopPlugin AopPlugin
-	 * @return this builder
+	 * Replaces the default AOP engine, {@link ByteBuddyAspectPlugin}.
 	 */
 	public BootConfigBuilder withAopEngine(final AspectPlugin aopPlugin) {
 		Assertion.check()
@@ -148,12 +134,6 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 
 	}
 
-	/**
-	 * Adds a AnalyticsConnectorPlugin
-	 * @param analyticsConnectorPluginClass the plugin to use
-	 * @param params the params
-	 * @return these features
-	 */
 	public BootConfigBuilder addAnalyticsConnectorPlugin(final Class<? extends AnalyticsConnectorPlugin> analyticsConnectorPluginClass, final Param... params) {
 		Assertion.check()
 				.isNotNull(analyticsConnectorPluginClass)
@@ -162,13 +142,6 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 		return addPlugin(analyticsConnectorPluginClass, params);
 	}
 
-	/**
-	* Adds a component defined by an api and an implementation.
-	 * @param apiClass api of the component
-	 * @param implClass impl of the component
-	 * @param params the list of params
-	 * @return this builder
-	 */
 	private BootConfigBuilder addComponent(final Class<? extends Component> apiClass, final Class<? extends Component> implClass, final Param... params) {
 		final ComponentConfig componentConfig = ComponentConfig.of(apiClass, implClass, params);
 		myComponentConfigs.add(componentConfig);
@@ -176,10 +149,7 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 	}
 
 	/**
-	 * Adds a plugin defined by its implementation.
-	 * @param pluginImplClass  impl of the plugin
-	 * @param params the list of params
-	 * @return this builder
+	 * The api of the plugin is the first interface of the impl that extends {@link Plugin} directly.
 	 */
 	public BootConfigBuilder addPlugin(final Class<? extends Plugin> pluginImplClass, final Param... params) {
 		Assertion.check()
@@ -189,11 +159,6 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 		return addPlugin(new PluginConfig(ConfigUtil.getPluginApi(pluginImplClass), pluginImplClass, Arrays.asList(params)));
 	}
 
-	/**
-	 * Adds a plugin defined by its builder.
-	 * @param pluginConfig the plugin-config
-	 * @return this builder
-	 */
 	public BootConfigBuilder addPlugin(final PluginConfig pluginConfig) {
 		Assertion.check()
 				.isNotNull(pluginConfig);
@@ -202,9 +167,6 @@ public final class BootConfigBuilder implements Builder<BootConfig> {
 		return this;
 	}
 
-	/**
-	 * @return BootConfig
-	 */
 	@Override
 	public BootConfig build() {
 		addComponent(ResourceManager.class, ResourceManagerImpl.class)

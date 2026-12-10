@@ -18,24 +18,16 @@
 package io.vertigo.core.daemon;
 
 /**
- * This interface serves as a marker to identify daemons, distinguishing them from simple other runnables.
- * Daemons are typically used for background tasks and are expected to run continuously.
+ * A task that the {@link DaemonManager} runs many times, with the period of its daemon definition between two runs.
  *
- * Implementing this interface indicates that a class represents a daemon.
- *
- * @author: mlaroche, pchretien, npiedeloup
- *
- * @see Runnable
+ * @author mlaroche, pchretien, npiedeloup
  */
 public interface Daemon extends Runnable {
 	/**
-     * Determines whether verbose logging is activated for this daemon.
-     *
-     * Verbose logging provides detailed information about the daemon's activities and can be
-     * useful for debugging or monitoring purposes.
-     *
-     * @return {@code true} if verbose logging is activated, {@code false} otherwise.
-     */
+	 * When true, the node also logs the start and the success of each run.
+	 * The node ignores this value when the daemon definition enables analytics.
+	 * Analytics is on by default.
+	 */
 	default boolean verbose() {
 		return false;
 	}

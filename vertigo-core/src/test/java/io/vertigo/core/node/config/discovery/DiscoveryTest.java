@@ -34,9 +34,6 @@ import io.vertigo.core.node.config.discovery.data.DiscoveryB;
 import io.vertigo.core.node.config.discovery.data.DiscoveryD;
 import io.vertigo.core.node.config.discovery.data.TrueAmplifierMethod;
 
-/**
- * @author pchretien
- */
 public final class DiscoveryTest extends AbstractTestCaseJU5 {
 
 	@Override
@@ -55,7 +52,7 @@ public final class DiscoveryTest extends AbstractTestCaseJU5 {
 	@Test
 	public void testComponentSpace() {
 		final ComponentSpace componentSpace = Node.getNode().getComponentSpace();
-		assertEquals(4 + 3, componentSpace.keySet().size()); //ParamManager, ResourceManager, DaemonManager and AnalyticsManager are automaticaly declared
+		assertEquals(4 + 3, componentSpace.keySet().size()); //The node registers ParamManager, ResourceManager, DaemonManager and AnalyticsManager itself.
 		final DiscoveryB discoveryB = componentSpace.resolve(DiscoveryB.class);
 		//---
 		assertTrue(DiscoveryA.class.getName().equals(discoveryB.getClass().getName()));

@@ -21,14 +21,10 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.component.aspect.Aspect;
 
 /**
- * The AspectConfig class defines an aspect.
- * An aspect is composed of
- *  - an interception point defined by an annotation
- *  - an interceptor (advice) defined by a component
+ * - the {@link Aspect} intercepts each method of a component that carries its annotation
+ * - the annotation is on the method or on the class of the component
  *
  * @author pchretien
- * 
- * @param aspectClass the implementation class of the component which is responsible for the interception
  */
 public record AspectConfig(
 		Class<? extends Aspect> aspectClass) {

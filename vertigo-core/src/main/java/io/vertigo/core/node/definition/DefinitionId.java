@@ -24,19 +24,12 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.Node;
 
 /**
- * A definition is identified by an id called DefinitionId
+ * The id of a {@link Definition}: its full name, and a link to the definition.
+ * - the full name is the prefix, then the short name
+ * - the id is serializable, but the link to the definition is not
+ * - after a deserialization, get resolves the definition again, in the definition space of the current node
  *
- * This id is composed of
- *  - a prefix
- *  - a shortName
- *  - a link towards the Definition
- *
- * fullName = prefix + shortName
- *
- * @author  pchretien
- *
- * @param The fullName of the definition (must start with the prefix)
- * prefix The prefix
+ * @author pchretien
  */
 public final class DefinitionId<D extends Definition> implements Serializable {
 	private static final long serialVersionUID = 1L;
@@ -44,12 +37,7 @@ public final class DefinitionId<D extends Definition> implements Serializable {
 	private final String prefix;
 	private transient D definition;
 
-	/**
-	 * A definition must have a unique fullName, which matches the following patterns :
-	 * PrefixAaaaBbbb123
-	 * or
-	 * PrefixAaaaBbbb123$abcAbc123
-	 */
+	// Examples of valid full names: PrefixAaaaBbbb123, PrefixAaaaBbbb123$abcAbc123
 	private static final Pattern REGEX_DEFINITION_NAME = Pattern.compile("[A-Z][a-zA-Z0-9]{2,60}([$][a-z][a-zA-Z0-9]{2,60})?");
 
 	DefinitionId(final String fullName, final D definition) {
@@ -83,7 +71,7 @@ public final class DefinitionId<D extends Definition> implements Serializable {
 	}
 
 	/**
-	 * @return Referenced object
+	 * After a deserialization, the first call resolves the definition in the definition space of the current node.
 	 */
 	public synchronized D get() {
 		if (definition == null) {
@@ -93,14 +81,12 @@ public final class DefinitionId<D extends Definition> implements Serializable {
 
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public boolean equals(final Object o) {
 		return o instanceof DefinitionId<?>
 				&& fullName.equals(DefinitionId.class.cast(o).fullName);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public int hashCode() {
 		return fullName.hashCode();

@@ -32,39 +32,35 @@ import io.vertigo.core.node.component.Container;
 import io.vertigo.core.util.ClassUtil;
 
 /**
- * Injector.
- * Create new instances.
- * Warning: Activeable methods are not managed by Injector.
+ * Creates instances and injects their dependencies from a {@link Container}.
+ * - a dependency of type Optional is empty when the container does not have its id
+ * - a dependency of type List gets the component with the target id, and each component whose id starts with the target id and '#'
+ * - {@link io.vertigo.core.param.ParamValue} gives the id, otherwise the id comes from the simple name of the type
+ * - the injector does not call start or stop
  *
  * @author pchretien
  */
 public final class DIInjector {
 
 	private DIInjector() {
-		//constructor is protected, Injector contains only static methods
+		// The constructor is private: the class has only static methods.
 	}
 
 	/**
-	 * Dependency injection.
-	 * Creates a new instance from a container of already instantiated components.
-	 *
-	 * @param <T> Type of the instance
-	 * @param clazz Class of the instance
-	 * @param container Component provider
-	 * @return Created component instance
+	 * Calls the injectable constructor, then injects the fields that carry {@link Inject}.
+	 * Any error becomes an exception that gives the name of the class.
 	 */
 	public static <T> T newInstance(final Class<T> clazz, final Container container) {
 		Assertion.check()
 				.isNotNull(clazz)
 				.isNotNull(container);
 		//-----
-		//We wrap the creation in a try/catch block to provide the component type that could not be created.
+		// The catch block adds the name of the class to any error.
 		try {
 			final T instance = createInstance(clazz, container);
 			injectMembers(instance, container);
 			return instance;
 		} catch (final Exception e) {
-			//Contextualize the exception and assertions.
 			throw new DIException("Error when creating new component : '" + clazz.getName() + "'", e);
 		}
 	}
@@ -72,16 +68,14 @@ public final class DIInjector {
 	private static <T> T createInstance(final Class<T> clazz, final Container container) {
 		//There is exactly one public injectable constructor.
 		final Constructor<T> constructor = DIAnnotationUtil.findInjectableConstructor(clazz);
-		//Find the parameters
+		// Find the arguments
 		final Object[] constructorParameters = findConstructorParameters(container, constructor);
 		return ClassUtil.newInstance(constructor, constructorParameters);
 	}
 
 	/**
-	 * Inject members/properties into an instance in a context defined by a container.
-	 *
-	 * @param instance Object in which the members/properties will be injected
-	 * @param container container of all the components that can be injected in the instance
+	 * Injects the fields that carry {@link Inject}, in the class and in its superclasses.
+	 * A field that is not primitive must be null before the injection.
 	 */
 	public static void injectMembers(final Object instance, final Container container) {
 		Assertion.check()
@@ -93,7 +87,7 @@ public final class DIInjector {
 			final DIDependency dependency = new DIDependency(field);
 			final Object injected = getInjected(container, dependency);
 
-			//Check that if the field is non-primitive, it has not already been initialized
+			// A field that is not primitive must still be null
 			Assertion.check()
 					.when(!field.getType().isPrimitive(), () -> Assertion.check()
 							.isTrue(null == ClassUtil.get(instance, field), "field '{0}' is already initialized", field));
@@ -113,21 +107,22 @@ public final class DIInjector {
 	private static Object getInjected(final Container container, final DIDependency dependency) {
 		if (dependency.isOptional()) {
 			if (container.contains(dependency.getName())) {
-				//Retrieve the value and wrap it in an Optional.
-				//ex : <param name="opt-port" value="a value that can be null or not">
+				// Put the value in an Optional. The value can be null.
+				// Example: <param name="opt-port" value="a value that can be null or not">
 				return Optional.ofNullable(container.resolve(dependency.getName(), dependency.getType()));
 			}
 			//
 			return Optional.empty();
 		} else if (dependency.isList()) {
-			//Retrieve the list of objects of the required type
+			// Find all the components of the required type
 			final List<Object> list = new ArrayList<>();
 
-			//Sort the keys to guarantee declaration order
+			// Sort the ids to follow the declaration: 'id', then 'id#1', 'id#2'...
+			// Trap: the string sort puts 'id#10' before 'id#2'.
 			final List<String> sortedKeys = new ArrayList<>(container.keySet());
 			Collections.sort(sortedKeys);
 			for (final String id : sortedKeys) {
-				//Take all objects matching the required identifier
+				// Take each id that equals the target id, or that starts with the target id and '#'
 				final boolean match = id.equals(dependency.getName()) || id.startsWith(dependency.getName() + '#');
 				if (match) {
 					final Object injected = container.resolve(id, Object.class);

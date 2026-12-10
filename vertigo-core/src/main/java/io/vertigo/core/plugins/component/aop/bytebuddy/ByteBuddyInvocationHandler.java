@@ -28,8 +28,7 @@ import io.vertigo.core.node.component.aspect.AspectMethodInvocation;
 import io.vertigo.core.util.ClassUtil;
 
 /**
- * Invocation handler for ByteBuddy-based AOP proxies.
- * Delegates method calls to the original instance, applying aspects when defined.
+ * Sends each call of a ByteBuddy proxy to the real component, through the aspects of the method, if any.
  *
  * @author pchretien
  */
@@ -52,7 +51,7 @@ final class ByteBuddyInvocationHandler implements InvocationHandler {
 
 	@Override
 	public Object invoke(final Object proxy, final Method method, final Object[] args) {
-		//InvocationHandler contract : args is null for no-arg methods, aspects expect an empty array
+		//args is null for a method without arguments, but the aspects expect an empty array
 		final Object[] actualArgs = args != null ? args : new Object[0];
 		if (!joinPoints.containsKey(method)) {
 			return ClassUtil.invoke(instance, method, actualArgs);

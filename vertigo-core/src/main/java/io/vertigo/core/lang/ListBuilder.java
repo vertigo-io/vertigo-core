@@ -23,30 +23,17 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Fluent builder for List construction.
- * Features:
- * - Type-safe list creation
- * - Required value validation
- * - Collection bulk insertion
- * - Optional sorting
- * - Immutability support
+ * Builds a List step by step.
+ * - add and addAll throw a NullPointerException on a null element
+ * - build() can sort the list and make it unmodifiable
  *
  * @author pchretien
- * @param <X> Element type in the list
  */
 public final class ListBuilder<X> implements Builder<List<X>> {
 	private final List<X> list = new ArrayList<>();
 	private boolean unmodifiable;
 	private Comparator<? super X> myComparator;
 
-	/**
-	 * Adds a required element to the list.
-	 * Element must be non-null.
-	 *
-	 * @param value Element to add
-	 * @return Current builder for chaining
-	 * @throws NullPointerException if value is null
-	 */
 	public ListBuilder<X> add(final X value) {
 		Assertion.check()
 				.isNotNull(value, "Value cannot be null");
@@ -55,14 +42,6 @@ public final class ListBuilder<X> implements Builder<List<X>> {
 		return this;
 	}
 
-	/**
-	 * Adds all elements from a collection.
-	 * All elements must be non-null.
-	 *
-	 * @param values Collection to add from
-	 * @return Current builder for chaining
-	 * @throws NullPointerException if collection or any element is null
-	 */
 	public ListBuilder<X> addAll(final Collection<? extends X> values) {
 		Assertion.check()
 				.isNotNull(values, "Collection cannot be null");
@@ -72,10 +51,8 @@ public final class ListBuilder<X> implements Builder<List<X>> {
 	}
 
 	/**
-	 * Makes the resulting list unmodifiable.
-	 * Creates defensive copy on build.
-	 *
-	 * @return Current builder for chaining
+	 * build() then returns an unmodifiable copy.
+	 * Without this call, build() returns the list of the builder itself.
 	 */
 	public ListBuilder<X> unmodifiable() {
 		this.unmodifiable = true;
@@ -83,12 +60,8 @@ public final class ListBuilder<X> implements Builder<List<X>> {
 	}
 
 	/**
-	 * Sets list sorting comparator.
-	 * Applied during build.
-	 *
-	 * @param comparator Comparator to sort elements
-	 * @return Current builder for chaining
-	 * @throws IllegalStateException if comparator already set
+	 * build() sorts the list with this comparator.
+	 * A second call throws an IllegalArgumentException.
 	 */
 	public ListBuilder<X> sort(final Comparator<? super X> comparator) {
 		Assertion.check()
@@ -99,12 +72,6 @@ public final class ListBuilder<X> implements Builder<List<X>> {
 		return this;
 	}
 
-	/**
-	 * Creates the final list.
-	 * Applies sorting if configured and returns unmodifiable copy if requested.
-	 *
-	 * @return Built list instance
-	 */
 	@Override
 	public List<X> build() {
 		if (myComparator != null) {

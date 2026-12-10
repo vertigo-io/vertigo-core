@@ -38,8 +38,9 @@ import io.vertigo.core.lang.WrappedException;
 import io.vertigo.core.node.component.Activeable;
 
 /**
- * Manages execution of registered daemons using a thread pool.
- * Handles scheduling, monitoring and lifecycle of daemon processes.
+ * Runs the scheduled daemons in a thread pool.
+ * - the period is the delay between the end of a run and the start of the next run
+ * - the first run starts one period after the schedule starts
  *
  * @author mlaroche, pchretien, npiedeloup
  */
@@ -52,33 +53,29 @@ final class DaemonExecutor implements Activeable {
 	private final List<DaemonListener> daemonListeners = new ArrayList<>();
 
 	/**
-	 * Creates executor with specified thread pool size.
-	 *
-	 * @param analyticsManager
-	 * @param threadPoolSize Maximum concurrent daemons
+	 * @param threadPoolSize the maximum number of runs at the same time
 	 */
 	public DaemonExecutor(final AnalyticsManager analyticsManager, final int threadPoolSize) {
 		this.analyticsManager = analyticsManager;
 		scheduler = (ScheduledThreadPoolExecutor) Executors.newScheduledThreadPool(threadPoolSize, new NamedThreadFactory("v-daemon-"));
 	}
 
+	// With analytics, the node calls the supplier at each run. The returned lambda also hides Daemon.verbose().
 	private Daemon createDaemon(final DaemonDefinition daemonDefinition) {
 		if (daemonDefinition.isAnalytics()) {
-			// if analytics is enabled (by default) we trace the execution with a tracer
+			// analytics is on by default: a tracer records each run
 			return () -> analyticsManager.trace(
 					"daemon",
 					daemonDefinition.getName(),
 					tracer -> daemonDefinition.getDaemonSupplier().get().run());
 		}
-		// otherwise we just execute it
+		// without analytics, the node calls the supplier only once, here
 		return daemonDefinition.getDaemonSupplier().get();
 	}
 
 	/**
-	 * Schedules periodic execution of a daemon.
-	 * Daemon will run at fixed intervals defined in its definition.
-	 *
-	 * @param daemonDefinition Configuration for the daemon
+	 * The executor must be started.
+	 * The first run starts one period after this call.
 	 */
 	void scheduleDaemon(final DaemonDefinition daemonDefinition) {
 		Assertion.check()
@@ -92,11 +89,6 @@ final class DaemonExecutor implements Activeable {
 		scheduler.scheduleWithFixedDelay(timerTask, daemonDefinition.getPeriodInSeconds(), daemonDefinition.getPeriodInSeconds(), TimeUnit.SECONDS);
 	}
 
-	/**
-	 * Gets execution statistics for all daemons.
-	 *
-	 * @return List of daemon statistics
-	 */
 	List<DaemonStat> getStats() {
 		return daemonListeners
 				.stream()
@@ -105,9 +97,7 @@ final class DaemonExecutor implements Activeable {
 	}
 
 	/**
-	 * Gets current pool utilization metrics.
-	 *
-	 * @return Map with keys: poolSize, activeThreads, queuedTasks
+	 * @return the values for the keys poolSize, activeThreads and queuedTasks
 	 */
 	Map<String, Integer> getPoolStats() {
 		final Map<String, Integer> stats = new HashMap<>();
@@ -117,14 +107,12 @@ final class DaemonExecutor implements Activeable {
 		return stats;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void start() {
 		isActive = true;
 		LOG.info("Daemon pool started with {} threads", scheduler.getCorePoolSize());
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void stop() {
 		scheduler.shutdown();
@@ -132,7 +120,7 @@ final class DaemonExecutor implements Activeable {
 		try {
 			scheduler.awaitTermination(STOP_TIMEOUT, TimeUnit.SECONDS);
 		} catch (final InterruptedException e) {
-			// Restore interrupted state...
+			// keep the interrupted state of the thread
 			Thread.currentThread().interrupt();
 			throw WrappedException.wrap(e);
 		}

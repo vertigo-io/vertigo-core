@@ -24,9 +24,6 @@ import io.vertigo.core.param.Param;
 import io.vertigo.core.plugins.param.xml.XmlParamPlugin;
 import io.vertigo.core.plugins.resource.classpath.ClassPathResourceResolverPlugin;
 
-/**
- * @author pchretien
- */
 public final class XmlParamManagerTest extends AbstractParamManagerTest {
 
 	@Override

@@ -42,16 +42,18 @@ import io.vertigo.core.util.StringUtil;
 import io.vertigo.core.util.XmlUtil;
 
 /**
- * XML parser for configuration parameters.
- * @author  pchretien
+ * {@link ParamPlugin} that reads an XML config file.
+ * - the plugin checks the file against the XSD vertigo-config_1_0.xsd
+ * - the full name of a param is the name of its path, a dot, then its own name, as in server.host
+ *
+ * @author pchretien
  */
 public final class XmlParamPlugin implements ParamPlugin {
 	private final Map<String, Param> params;
 
 	/**
-	 * Constructor.
-	 * @param resourceManager Selector
-	 * @param url URL of the XML configuration file
+	 * @param url the location of the file for the {@link ResourceManager}.
+	 * It can contain ${user.home}, ${user.dir} or ${java.io.tmpdir}.
 	 */
 	@Inject
 	public XmlParamPlugin(final ResourceManager resourceManager, @ParamValue("url") final String url) {
@@ -63,7 +65,6 @@ public final class XmlParamPlugin implements ParamPlugin {
 		params = readXML(configURL);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Optional<Param> getParam(final String paramName) {
 		Assertion.check().isNotBlank(paramName);
@@ -71,9 +72,6 @@ public final class XmlParamPlugin implements ParamPlugin {
 		return Optional.ofNullable(params.get(paramName));
 	}
 
-	/**
-	 * Loads a configuration, and complements the existing one.
-	 */
 	private static Map<String, Param> readXML(final URL configURL) {
 		Assertion.check().isNotNull(configURL);
 		//-----
@@ -103,10 +101,10 @@ public final class XmlParamPlugin implements ParamPlugin {
 	}
 
 	private static void xsdValidate(final URL configURL) {
-		//--- validation XSD
+		//--- XSD validation
 		final URL xsd = XmlParamPlugin.class.getResource("vertigo-config_1_0.xsd");
 		XmlUtil.validateXmlByXsd(configURL, xsd);
-		//--- fin validation XSD
+		//--- end of the XSD validation
 	}
 
 }

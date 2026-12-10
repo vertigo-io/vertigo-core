@@ -21,9 +21,6 @@ import io.vertigo.core.node.component.Activeable;
 import io.vertigo.core.node.component.Component;
 import io.vertigo.core.node.component.aop.data.MyException;
 
-/**
- * @author prahmoune
- */
 public class A implements Component, Activeable {
 	boolean initialized;
 	boolean finalized;

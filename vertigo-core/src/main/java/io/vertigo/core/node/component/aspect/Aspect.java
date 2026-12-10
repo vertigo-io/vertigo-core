@@ -20,29 +20,22 @@ package io.vertigo.core.node.component.aspect;
 import java.lang.annotation.Annotation;
 
 /**
- * Aspect.
- *
- * use cases
- *  - log
- *  - monitoring
- *  - transaction
+ * Code that runs around the methods that carry its annotation, for example log, monitoring or transaction.
  *
  * @author pchretien
  */
 public interface Aspect {
 
 	/**
-	 * Invoke method with this current aspect.
-	 * Apply aspect then call sub method
-	 * @param args method arguments
-	 * @param methodInvocation method invocation object
-	 * @return sub-method return
+	 * Call {@link AspectMethodInvocation#proceed(Object[])} to run the next aspect, and at the end the method.
+	 * The aspect can run code before and after this call, and it can change the result.
 	 */
 	Object invoke(final Object[] args, final AspectMethodInvocation methodInvocation);
 
 	/**
-	 * returns Annotation that tagged any method or class concerned by this aspect
-	 * @return Annotation type.
+	 * The annotation that marks the classes and the methods for this aspect.
+	 * This annotation must carry {@link AspectAnnotation}.
+	 * Two aspects cannot share one annotation.
 	 */
 	Class<? extends Annotation> getAnnotationType();
 }

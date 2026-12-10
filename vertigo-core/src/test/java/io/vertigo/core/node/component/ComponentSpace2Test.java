@@ -44,7 +44,6 @@ public final class ComponentSpace2Test extends AbstractTestCaseJU5 {
 		assertEquals(366, res);
 	}
 
-	//On vérifie que les composants ont bien été démarrés
 	@Test
 	public void testActive() {
 		assertTrue(bioManager.isActive());

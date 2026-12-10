@@ -47,7 +47,9 @@ import io.vertigo.core.param.ParamValue;
 import io.vertigo.core.util.ClassUtil;
 
 /**
- * Manager of all the daemons.
+ * Default {@link DaemonManager}.
+ * - the manager registers a daemon definition for each public method of a component with {@link DaemonScheduled}
+ * - the manager schedules all the daemon definitions at the end of the boot, after the start of the components
  *
  * @author mlaroche, pchretien, npiedeloup
  */
@@ -58,10 +60,7 @@ public final class DaemonManagerImpl implements DaemonManager, Activeable, Simpl
 	private final DaemonExecutor daemonExecutor;
 
 	/**
-	 * Construct an instance of DaemonManagerImpl.
-	 *
-	 * @param analyticsManager AnalyticsManager
-	 * @param threadPoolSize thread pool size (optional, default 2)
+	 * @param threadPoolSize the size of the thread pool, 2 by default
 	 */
 	@Inject
 	public DaemonManagerImpl(final AnalyticsManager analyticsManager,
@@ -77,7 +76,7 @@ public final class DaemonManagerImpl implements DaemonManager, Activeable, Simpl
 	public List<? extends Definition> provideDefinitions(final DefinitionSpace definitionSpace) {
 		Assertion.check().isNotNull(definitionSpace);
 		//---
-		// we need to unwrap the component to scan the real class and not the enhanced version
+		// unwrap the component to scan the real class, not the proxy
 		final AspectPlugin aopPlugin = Node.getNode().getNodeConfig().bootConfig().aspectPlugin();
 		return Node.getNode().getComponentSpace().keySet()
 				.stream()
@@ -104,51 +103,44 @@ public final class DaemonManagerImpl implements DaemonManager, Activeable, Simpl
 
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public List<DaemonStat> getStats() {
 		return daemonExecutor.getStats();
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void start() {
 		daemonExecutor.start();
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void stop() {
 		daemonExecutor.stop();
 	}
 
-	/**
-	 * Starts a daemon.
-	 * It must have been previously registered.
-	 * It will be launched and then re-executed periodically.
-	 * The daemon instance is created by dependency injection.
-	 *
-	 * @param daemonDefinition The daemon to start.
-	 */
 	private void startDaemon(final DaemonDefinition daemonDefinition) {
 		Assertion.check().isNotNull(daemonDefinition);
 		// -----
 		daemonExecutor.scheduleDaemon(daemonDefinition);
 	}
 
-	/**
-	 * Starts all daemons previously registered in the definition space.
-	 */
+	// the node calls it at the end of the boot, when all the daemon definitions are registered
 	private void startAllDaemons() {
 		Node.getNode().getDefinitionSpace().getAll(DaemonDefinition.class).stream()
 				.forEach(this::startDaemon);
 	}
 
+	/**
+	 * Counts the daemons whose last run failed. A daemon without a finished run does not count.
+	 * - green: no daemon failed
+	 * - yellow: some daemons failed
+	 * - red: the last run of each daemon failed
+	 */
 	@HealthChecked(name = "lastExecs", feature = "daemons")
 	public HealthMeasure checkDaemonsExecs() {
 		final List<DaemonStat> daemonStats = getStats();
 		final long failureCount = daemonStats.stream()
-				.filter(daemonStat -> daemonStat.getCount() > 0) // to have a real indicator we use only daemon that have been executed at least once
+				.filter(daemonStat -> daemonStat.getCount() > 0) // a daemon without a finished run does not count
 				.filter(daemonStat -> !daemonStat.isLastExecSuccess())
 				.count();
 		//---
@@ -168,6 +160,13 @@ public final class DaemonManagerImpl implements DaemonManager, Activeable, Simpl
 
 	}
 
+	/**
+	 * Checks the size of the queue of the thread pool.
+	 * - green: the queue is empty
+	 * - yellow: the queue is smaller than the pool
+	 * - red: the queue is as large as the pool, or larger
+	 * - the check also logs a warning when the queue is not empty
+	 */
 	@HealthChecked(name = "poolUtilization", feature = "daemons")
 	public HealthMeasure checkDaemonPoolUtilization() {
 		final Map<String, Integer> poolStats = daemonExecutor.getPoolStats();

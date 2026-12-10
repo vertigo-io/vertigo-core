@@ -36,16 +36,13 @@ import io.vertigo.core.node.config.BootConfig;
 import io.vertigo.core.node.config.NodeConfig;
 import jakarta.inject.Inject;
 
-/**
- * @author pchretien
- */
 public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 	@Inject
 	private LocaleManager localeManager;
 
 	@Override
 	protected NodeConfig buildNodeConfig() {
-		//les locales doivent être séparées par des virgules
+		//a comma separates the locales
 		final String locales = "fr_FR, en , de_DE";
 		return NodeConfig.builder()
 				.withBoot(BootConfig.builder()
@@ -62,7 +59,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 	@Test
 	public void testDictionary() {
 		Assertions.assertThrows(IllegalArgumentException.class,
-				//On ne charge pas deux fois un dictionnaire
+				//the same dictionary cannot be added twice
 				() -> localeManager.add("io.vertigo.core.locale.data.city-guide", CityGuide.values()));
 	}
 
@@ -74,7 +71,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 
 	@Test
 	public void testOverride() {
-		//On surcharge le dictionnaire city-guide avec un dictionnaire partiel
+		//a partial dictionary overrides the city-guide dictionary
 		localeManager.override("io.vertigo.core.locale.data.popular-guide", CityGuide.values());
 
 		final LocaleMessageText helloTxt = LocaleMessageText.of(CityGuide.HELLO);
@@ -107,14 +104,14 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 	@Test
 	public void testUnknown() {
 		Assertions.assertThrows(IllegalStateException.class,
-				//On vérifie que l'on ne connait pas le japonais
+				//Japanese is not one of the locales of the node
 				() -> assertNull(localeManager.getMessage(CityGuide.HELLO, Locale.JAPANESE)));
 	}
 
 	@Test
 	public void testJapanese() {
 		localeManager.registerLocaleSupplier(() -> Locale.JAPANESE);
-		//On vérifie que l'on ne connait pas le japonais et que l'on retombe sur la langue par défaut
+		//Japanese is not one of the locales of the node, so the text uses the default locale
 		final LocaleMessageText helloTxt = LocaleMessageText.of(CityGuide.HELLO);
 		assertEquals("bonjour", helloTxt.getDisplay());
 	}
@@ -122,7 +119,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 	@Test
 	public void testDynamicMessageKey() {
 		/*
-		 * On teste que l'on accède au dictionnaire par une clé sous forme de chaine de caractères.
+		 * The test reads the dictionary with a key given as a string.
 		 */
 		final LocaleMessageKey key = () -> "HELLO";
 
@@ -175,7 +172,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 
 	@Test
 	public void testDefaultZoneId() {
-		//Par defaut, le zoneId doit etre celui du systeme
+		//by default, the zoneId is the zone of the system
 		assertEquals(ZoneId.systemDefault(), localeManager.getCurrentZoneId());
 	}
 
@@ -188,7 +185,6 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 
 	@Test
 	public void testZoneSupplierWithSpecificZone() {
-		//On verifie que le supplier avec un ZoneId specifique fonctionne correctement
 		final ZoneId newYork = ZoneId.of("America/New_York");
 		localeManager.registerZoneSupplier(() -> newYork);
 		assertEquals(newYork, localeManager.getCurrentZoneId());
@@ -196,7 +192,6 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 
 	@Test
 	public void testZoneSupplierOverridesDefault() {
-		//Le supplier doit avoir priorite sur le zoneId par defaut
 		final ZoneId london = ZoneId.of("Europe/London");
 		localeManager.registerZoneSupplier(() -> london);
 		assertEquals(london, localeManager.getCurrentZoneId());
@@ -204,7 +199,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 
 	@Test
 	public void testZoneSupplierReturningNull() {
-		//Si le supplier retourne null, on doit retomber sur le zone par defaut
+		//when the supplier gives null, the manager uses the default zone
 		localeManager.registerZoneSupplier(() -> null);
 		assertEquals(ZoneId.systemDefault(), localeManager.getCurrentZoneId());
 	}
@@ -215,7 +210,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 	public void testDoubleRegisterLocaleSupplier() {
 		localeManager.registerLocaleSupplier(() -> Locale.GERMANY);
 		Assertions.assertThrows(IllegalArgumentException.class,
-				//On ne peut pas enregistrer deux fois un locale supplier
+				//a second locale supplier is refused
 				() -> localeManager.registerLocaleSupplier(() -> Locale.ENGLISH));
 	}
 
@@ -223,7 +218,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 	public void testDoubleRegisterZoneSupplier() {
 		localeManager.registerZoneSupplier(() -> ZoneId.of("UTC"));
 		Assertions.assertThrows(IllegalArgumentException.class,
-				//On ne peut pas enregistrer deux fois un zone supplier
+				//a second zone supplier is refused
 				() -> localeManager.registerZoneSupplier(() -> ZoneId.of("Europe/Paris")));
 	}
 
@@ -250,7 +245,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 	public void testGetDisplayOptAbsent() {
 		final LocaleMessageKey unknownKey = () -> "UNKNOWN KEY";
 		final LocaleMessageText txt = LocaleMessageText.of(unknownKey);
-		//Pas de cle en dictionnaire, pas de message par defaut => Optional vide
+		//no key in the dictionary and no default message: the Optional is empty
 		assertFalse(txt.getDisplayOpt().isPresent());
 	}
 
@@ -258,7 +253,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 
 	@Test
 	public void testOfDefaultMsgWithExistingKey() {
-		//Quand la cle existe, le message du dictionnaire est prioritaire sur le default
+		//the key exists, so the message of the dictionary has priority over the default message
 		final LocaleMessageText txt = LocaleMessageText.ofDefaultMsg("fallback", CityGuide.HELLO);
 		assertEquals("bonjour", txt.getDisplay());
 	}
@@ -277,19 +272,19 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 
 		assertEquals("guten tag", localeManager.getMessage(CityGuide.HELLO, Locale.GERMANY));
 		assertEquals("auf wiedersehen", localeManager.getMessage(CityGuide.GOOD_BYE, Locale.GERMANY));
-		assertEquals("stadt ", localeManager.getMessage(CityGuide.CITY, Locale.GERMANY)); //trailing space in properties file
+		assertEquals("stadt ", localeManager.getMessage(CityGuide.CITY, Locale.GERMANY)); //the properties file has a space at the end of this value
 	}
 
 	// --- Override preserves non-overridden keys ---
 
 	@Test
 	public void testOverrideKeepsNonOverriddenKeys() {
-		//Le override ne surcharge que HELLO, les autres cles doivent rester intactes
+		//the override changes only HELLO: the other keys keep their values
 		localeManager.override("io.vertigo.core.locale.data.popular-guide", CityGuide.values());
 
-		//HELLO est surcharge
+		//HELLO is overridden
 		assertEquals("salut", localeManager.getMessage(CityGuide.HELLO, Locale.FRANCE));
-		//GOOD_BYE et CITY ne sont pas dans popular-guide => valeurs d'origine preservees
+		//GOOD_BYE and CITY are not in popular-guide, so they keep their first values
 		assertEquals("au revoir", localeManager.getMessage(CityGuide.GOOD_BYE, Locale.FRANCE));
 		assertEquals("ville", localeManager.getMessage(CityGuide.CITY, Locale.FRANCE));
 	}
@@ -307,7 +302,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 	@Test
 	public void testLocaleMessageTextToString() {
 		final LocaleMessageText helloTxt = LocaleMessageText.of(CityGuide.HELLO);
-		//toString retourne le panic message (format <<locale:key>>)
+		//toString gives the panic message (format <<locale:key>>)
 		final String str = helloTxt.toString();
 		assertTrue(str.contains("HELLO") || str.contains("bonjour"), "toString should contain the key or value");
 	}

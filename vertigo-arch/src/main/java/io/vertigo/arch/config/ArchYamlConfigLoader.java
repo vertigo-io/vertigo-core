@@ -9,13 +9,18 @@ import java.util.Objects;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
-/** Parses an {@link ArchConfig} from a YAML file. */
+/**
+ * Reads an {@link ArchConfig} from a YAML file.
+ *
+ * @author pchretien
+ */
 public final class ArchYamlConfigLoader {
 	private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
 	private ArchYamlConfigLoader() {
 	}
 
+	/** A missing file throws an IllegalArgumentException. */
 	public static ArchConfig parseYaml(final File file) {
 		Objects.requireNonNull(file, "file is required");
 		if (!file.exists()) {

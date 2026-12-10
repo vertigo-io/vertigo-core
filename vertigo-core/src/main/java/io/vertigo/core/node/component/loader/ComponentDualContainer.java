@@ -25,7 +25,9 @@ import io.vertigo.core.lang.VSystemException;
 import io.vertigo.core.node.component.Container;
 
 /**
- * This class is a 'virtual' container composed of two containers.
+ * A {@link Container} that gives the content of two containers.
+ * - an id must not exist in both containers
+ * - resolve looks in the first container, then in the second
  *
  * @author pchretien
  */
@@ -48,7 +50,6 @@ final class ComponentDualContainer implements Container {
 				.isTrue(ids.size() == container1.keySet().size() + container2.keySet().size(), "Ambiguity: there are duplicate ids");
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public boolean contains(final String id) {
 		Assertion.check()
@@ -57,7 +58,6 @@ final class ComponentDualContainer implements Container {
 		return ids.contains(id);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public <O> O resolve(final String id, final Class<O> clazz) {
 		Assertion.check()
@@ -73,7 +73,6 @@ final class ComponentDualContainer implements Container {
 		throw new VSystemException("component info with id '{0}' not found.", id);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Set<String> keySet() {
 		return ids;

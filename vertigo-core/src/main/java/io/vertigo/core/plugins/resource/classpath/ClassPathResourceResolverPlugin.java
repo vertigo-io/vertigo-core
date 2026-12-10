@@ -23,28 +23,26 @@ import io.vertigo.core.impl.resource.ResourceResolverPlugin;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Resolution of URLs related to the classpath.
- * This resolution is absolute.
+ * {@link ResourceResolverPlugin} for the classpath: the resource is a path from the root of the classpath.
  *
  * @author prahmoune
  */
 public final class ClassPathResourceResolverPlugin implements ResourceResolverPlugin {
 
-	/** {@inheritDoc} */
 	@Override
 	public URL resolve(final String resource) {
 		Assertion.check().isNotNull(resource);
 		//-----
 		try {
-			//getClassLoader allows absolute resolution (getClass().getResource would be relative)
+			//the class loader resolves from the root of the classpath, getClass().getResource resolves from the package of the class
 			return getClassLoader().getResource(resource);
-		} catch (final RuntimeException e) { //if Resource name is invalid it should throw exception
+		} catch (final RuntimeException e) { //getResource throws an exception for an invalid name
 			return null;
 		}
 	}
 
 	private static ClassLoader getClassLoader() {
-		//Get the current classLoader (the one that created the thread).
+		//the context class loader of the current thread
 		return Thread.currentThread().getContextClassLoader();
 	}
 }

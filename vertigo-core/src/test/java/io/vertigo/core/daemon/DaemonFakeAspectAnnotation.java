@@ -25,11 +25,7 @@ import java.lang.annotation.Target;
 import io.vertigo.core.node.component.aspect.AspectAnnotation;
 
 /**
- * This annotation must be inserted on methods and classes that need a transaction.
- *
- * For example, this annotation should be placed on each class that is a service.
- *
- * @author prahmoune
+ * Puts {@link DaemonFakeAspect} on a component, so that the test runs a daemon on a component with an aspect.
  */
 @Target({ ElementType.METHOD, ElementType.TYPE })
 @Retention(RetentionPolicy.RUNTIME)

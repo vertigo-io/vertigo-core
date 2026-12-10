@@ -22,9 +22,7 @@ import io.vertigo.core.daemon.definitions.DaemonDefinition;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Immutable snapshot of daemon execution statistics.
- * Provides thread-safe access to execution metrics by capturing
- * point-in-time values rather than live state.
+ * A copy of the stat of a daemon at one moment: later runs do not change it.
  *
  * @author pchretien
  */
@@ -35,15 +33,6 @@ final class DaemonStatImpl implements DaemonStat {
 	private final long failures;
 	private final boolean lastExecSuccess;
 
-	/**
-	 * Creates a new statistics snapshot.
-	 *
-	 * @param daemonDefinition Daemon configuration
-	 * @param successes Number of successful executions
-	 * @param failures Number of failed executions
-	 * @param status Current execution status
-	 * @param lastExecSuccess Whether last execution succeeded
-	 */
 	DaemonStatImpl(
 			final DaemonDefinition daemonDefinition,
 			final long successes,
@@ -61,43 +50,36 @@ final class DaemonStatImpl implements DaemonStat {
 		this.lastExecSuccess = lastExecSuccess;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public String getDaemonName() {
 		return daemonDefinition.getName();
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public int getDaemonPeriodInSecond() {
 		return daemonDefinition.getPeriodInSeconds();
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public long getCount() {
 		return sucesses + failures;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public long getSuccesses() {
 		return sucesses;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public long getFailures() {
 		return failures;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public boolean isLastExecSuccess() {
 		return lastExecSuccess;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Status getStatus() {
 		return status;

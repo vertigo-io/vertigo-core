@@ -25,12 +25,13 @@ import io.vertigo.core.param.Param;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * Plugin for managing configuration from environment variables.
+ * {@link ParamPlugin} that reads the environment variables.
+ * - the name of the param is the exact name of the variable
+ * - a blank variable counts as absent
  *
  * @author pchretien
  */
 public final class EnvParamPlugin implements ParamPlugin {
-	/** {@inheritDoc} */
 	@Override
 	public Optional<Param> getParam(final String paramName) {
 		Assertion.check().isNotBlank(paramName);

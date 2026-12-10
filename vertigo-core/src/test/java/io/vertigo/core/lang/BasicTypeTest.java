@@ -47,11 +47,6 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * Basic Type.
- *
- * @author mlaroche
- */
 public final class BasicTypeTest {
 
 	@Test

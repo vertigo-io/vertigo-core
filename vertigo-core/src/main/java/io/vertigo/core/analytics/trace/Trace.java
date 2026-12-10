@@ -25,23 +25,25 @@ import java.lang.annotation.Target;
 import io.vertigo.core.node.component.aspect.AspectAnnotation;
 
 /**
- * Annotation for the analytics Aspect.
- * @author mlaroche
+ * Runs each call of the marked method of a component in a new span.
+ * - on a class, it applies to all the public methods of the class
+ * - the node must register {@link io.vertigo.core.impl.analytics.trace.TraceAspect}
+ * - without this aspect, the boot fails
  *
+ * @author mlaroche
  */
 @Target({ ElementType.METHOD, ElementType.TYPE })
 @Retention(RetentionPolicy.RUNTIME)
 @AspectAnnotation
 public @interface Trace {
 	/**
-	 * The category where the traced process will be stored.
-	 * @return the category of the process
+	 * The category of the span, which must match [a-z][a-z0-9]*.
 	 */
 	String category();
 
 	/**
-	 * The name of the process being traced.
-	 * @return name of process
+	 * The name of the span.
+	 * When it is blank, the name is the simple name of the declaring class, then ::, then the name of the method.
 	 */
 	String name() default "";
 

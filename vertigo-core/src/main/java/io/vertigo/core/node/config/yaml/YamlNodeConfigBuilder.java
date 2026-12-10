@@ -58,7 +58,12 @@ import io.vertigo.core.util.ClassUtil;
 import io.vertigo.core.util.FileUtil;
 
 /**
- * Builds the NodeConfig for the current node based on the provided YamlAppConfig.
+ * Builds a {@link NodeConfig} from YAML files and params.
+ * - a value ${boot.xxx} takes the value of the param boot.xxx, only in the node section and in the boot plugins
+ * - an item without a __flags__ list is always enabled
+ * - an item with a __flags__ list is enabled when at least one condition of the list is true
+ * - a condition joins flags with "and", "AND" or "&&"
+ * - "!flag" is true when the flag is not active
  *
  * @author mlaroche
  */
@@ -73,6 +78,10 @@ public final class YamlNodeConfigBuilder implements Builder<NodeConfig> {
 	private final Set<String> activeFlags;
 	private final YamlConfigParams params;
 
+	/**
+	 * The param boot.activeFlags gives the active flags, separated by ";".
+	 * This constructor removes this param from the given Properties.
+	 */
 	public YamlNodeConfigBuilder(final Properties params) {
 		Assertion.check().isNotNull(params);
 		//---
@@ -86,11 +95,8 @@ public final class YamlNodeConfigBuilder implements Builder<NodeConfig> {
 	}
 
 	/**
-	 * Appends Config of a set of modules.
-	 *
-	 * @param yamlFileNames fileNames of the different yaml files
-	 *
-	 * @return this builder
+	 * Reads each file as a URL, else as a resource of the context class loader.
+	 * Two files cannot set the same key of the node section.
 	 */
 	public YamlNodeConfigBuilder withFiles(final String... yamlFileNames) {
 		Assertion.check()
@@ -103,11 +109,8 @@ public final class YamlNodeConfigBuilder implements Builder<NodeConfig> {
 	}
 
 	/**
-	 * Appends Config of a set of modules.
-	 *
-	 * @param relativeRootClass Class used to access files in a relative way.
-	 * @param yamlFileNames fileNames of the different yaml files
-	 * @return this builder
+	 * Reads each file as a URL, else as a resource relative to relativeRootClass.
+	 * Two files cannot set the same key of the node section.
 	 */
 	public YamlNodeConfigBuilder withFiles(final Class<?> relativeRootClass, final String... yamlFileNames) {
 		Assertion.check()
@@ -196,11 +199,11 @@ public final class YamlNodeConfigBuilder implements Builder<NodeConfig> {
 
 	private void handleYamlModuleConfig(final String featuresClassName, final YamlModuleConfig yamlModuleConfig) {
 		if (yamlModuleConfig == null) {
-			// we have no params so no flag
-			// just a simple module
+			// the module has no body, so it has no flag and no feature
+			// the node adds the module with only what buildFeatures adds
 			nodeConfigBuilder.addModule(ClassUtil.newInstance(featuresClassName, Features.class).build());
 		} else {
-			// more complexe module with flags and flipped features
+			// the module has a body: flags, features and plugins
 			if (isEnabledByFlag(yamlModuleConfig.__flags__)) {
 				final Features<?> moduleConfigByFeatures = ClassUtil.newInstance(featuresClassName, Features.class);
 				final Map<String, Method> featureMethods = ClassSelector
@@ -274,7 +277,7 @@ public final class YamlNodeConfigBuilder implements Builder<NodeConfig> {
 		if (paramsMap == null || !paramsMap.containsKey(FLAGS)) {
 			return Collections.emptyList();
 		}
-		// if contains we check we have a list
+		// the flags must be a list
 		Assertion.check()
 				.isTrue(List.class.isAssignableFrom(paramsMap.get(FLAGS).getClass()), "flags are array of strings");
 		return (List<String>) paramsMap.get(FLAGS);
@@ -285,13 +288,13 @@ public final class YamlNodeConfigBuilder implements Builder<NodeConfig> {
 				.isNotNull(flags);
 		//---
 		if (flags.isEmpty()) {
-			return true;// no flags declared means always
+			return true;// an item without flags is always enabled
 		}
 		return flags.stream()
 				.anyMatch(flag -> {
 					Assertion.check().isNotBlank(flag, "A flag cannot be empty");
 
-					return Pattern.compile("\s+((and)|(&&))\s+", Pattern.CASE_INSENSITIVE).splitAsStream(flag) //prefix (?) for case insensitive regexp
+					return Pattern.compile("\s+((and)|(&&))\s+", Pattern.CASE_INSENSITIVE).splitAsStream(flag) //CASE_INSENSITIVE accepts "and" and "AND"
 							.allMatch(andflag -> {
 								Assertion.check()
 										.isNotBlank(andflag, "Missing member of 'AND' flag clause")
@@ -329,10 +332,6 @@ public final class YamlNodeConfigBuilder implements Builder<NodeConfig> {
 				.toArray(Param[]::new);
 	}
 
-	/**
-	 * @param logConfig Config of logs
-	 * @return this builder
-	 */
 	public YamlNodeConfigBuilder withLogConfig(final LogConfig logConfig) {
 		Assertion.check().isNotNull(logConfig);
 		//-----
@@ -340,7 +339,6 @@ public final class YamlNodeConfigBuilder implements Builder<NodeConfig> {
 		return this;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public NodeConfig build() {
 		return nodeConfigBuilder
@@ -349,20 +347,13 @@ public final class YamlNodeConfigBuilder implements Builder<NodeConfig> {
 				.build();
 	}
 
-	/**
-	 * Returns the URL for the given file name from the classpath.
-	 *
-	 * @param fileName File name
-	 * @param relativeRootClassOpt Class used to access files in a relative way.
-	 * @return URL non null
-	 */
 	private static URL createURL(final String fileName, final Optional<Class<?>> relativeRootClassOpt) {
 		Assertion.check().isNotBlank(fileName);
 		//-----
 		try {
 			return new URL(fileName);
 		} catch (final MalformedURLException e) {
-			//If fileName not found, search in the classpath
+			//fileName is not a URL: find it in the classpath
 			final URL url = relativeRootClassOpt
 					.map(relativeRootClass -> relativeRootClass.getResource(fileName))
 					.orElseGet(() -> Thread.currentThread().getContextClassLoader().getResource(fileName));

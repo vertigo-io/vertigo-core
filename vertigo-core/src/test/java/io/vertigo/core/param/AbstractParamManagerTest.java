@@ -30,9 +30,6 @@ import org.junit.jupiter.api.Test;
 
 import io.vertigo.core.AbstractTestCaseJU5;
 
-/**
- * @author pchretien
- */
 public abstract class AbstractParamManagerTest extends AbstractTestCaseJU5 {
 	@Inject
 	protected ParamManager paramManager;
@@ -80,7 +77,7 @@ public abstract class AbstractParamManagerTest extends AbstractTestCaseJU5 {
 	}
 
 	/**
-	 * A non existing param
+	 * A param that does not exist gives an empty Optional.
 	 */
 	@Test
 	public void test8() {
@@ -89,7 +86,7 @@ public abstract class AbstractParamManagerTest extends AbstractTestCaseJU5 {
 	}
 
 	/**
-	 * An existing optional param
+	 * getOptionalParam also finds a param that exists.
 	 */
 	@Test
 	public void test9() {

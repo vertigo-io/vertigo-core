@@ -35,39 +35,22 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonIOException;
 
 /**
- * Tests that Vertigo custom Gson adapters for java.time types work correctly
- * and produce identical output across Gson versions.
- *
- * Newer Gson versions introduced native type adapters for Instant, LocalDate, etc.
- * that serialize them as objects with fields (e.g. epochSecond, nano).
- * Vertigo uses string-based ISO8601 formats instead.
- *
- * This test class verifies:
- * - Custom adapters are NOT overridden by Gson built-in adapters
- * - Serialization output is STABLE between Gson versions
- * - Round-trip (serialize → deserialize) preserves values
- * - If newer Gson native adapters exist, custom adapters still take precedence
- *
- * @author npiedeloup
+ * The custom adapters must write java.time values as ISO-8601 strings, also with a Gson that has its own java.time adapters.
  */
 final class CoreJsonAdaptersGsonTest {
 
 	private static final Gson V_CORE_GSON = CoreJsonAdapters.V_CORE_GSON;
 
-	/**
-	 * Detect whether this runtime has newer Gson built-in java.time support.
-	 * In newer Gson, plain Gson serializes Instant as an object.
-	 * In older Gson, it throws an InaccessibleObjectException (module system blocks reflection on java.time).
-	 */
+	// true when this Gson has its own java.time adapters: a plain Gson then writes an Instant as an object
 	private static final boolean IS_GSON_WITH_BUILTIN_JAVA_TIME = detectGsonJavaTimeSupport();
 
 	private static boolean detectGsonJavaTimeSupport() {
 		try {
 			final Gson plain = new Gson();
 			final String json = plain.toJson(Instant.EPOCH);
-			return json.startsWith("{"); // newer Gson produces objects
+			return json.startsWith("{"); // a newer Gson writes an object
 		} catch (final Exception e) {
-			return false; // older Gson throws InaccessibleObjectException (no built-in adapter + module restriction)
+			return false; // an older Gson has no java.time adapter, and the module system blocks reflection on java.time
 		}
 	}
 
@@ -80,10 +63,10 @@ final class CoreJsonAdaptersGsonTest {
 		final Instant instant = Instant.parse("2025-06-05T12:00:00Z");
 		final String json = V_CORE_GSON.toJson(instant);
 
-		// Must be a string (custom adapter), NOT an object (Gson built-in)
+		// the custom adapter writes a string, the built-in adapter of Gson writes an object
 		assertTrue(json.trim().startsWith("\""),
 				"Instant must serialize as string. Custom adapter may be overridden. Got: " + json);
-		// .SSS pattern forces .000 milliseconds
+		// the .SSS pattern always writes the milliseconds, here .000
 		assertEquals("\"2025-06-05T12:00:00.000Z\"", json.trim());
 	}
 
@@ -192,7 +175,7 @@ final class CoreJsonAdaptersGsonTest {
 	}
 
 	// ────────────────────────────────
-	// Cross-version comparison: what happens WITHOUT custom adapters?
+	// Comparison between Gson versions, without the custom adapters
 	// ────────────────────────────────
 
 	@Test
@@ -201,13 +184,13 @@ final class CoreJsonAdaptersGsonTest {
 		final Instant instant = Instant.parse("2025-06-05T12:00:00Z");
 
 		if (IS_GSON_WITH_BUILTIN_JAVA_TIME) {
-			// Newer Gson: Instant becomes an object → custom adapter is ESSENTIAL
+			// newer Gson: an Instant becomes an object, so the custom adapter is necessary
 			final String json = plain.toJson(instant);
 			assertTrue(json.trim().startsWith("{"),
 					"Newer Gson built-in produces object (custom adapter still needed). Got: " + json);
 		} else {
-			// Older Gson: no built-in adapter, module system blocks reflection → exception
-			// This proves custom adapters are ABSOLUTELY REQUIRED (not just "nice to have")
+			// older Gson: no built-in adapter, and the module system blocks reflection, so Gson fails
+			// this shows that the custom adapters are necessary
 			assertThrows(JsonIOException.class, () -> plain.toJson(instant),
 					"Older Gson cannot serialize Instant without custom adapter (proves adapters are essential)");
 		}
@@ -219,12 +202,12 @@ final class CoreJsonAdaptersGsonTest {
 		final LocalDate localDate = LocalDate.of(2025, 6, 5);
 
 		if (IS_GSON_WITH_BUILTIN_JAVA_TIME) {
-			// Gson 2.14.0+ : LocalDate becomes an object → custom adapter is ESSENTIAL
+			// Gson 2.14.0 and later: a LocalDate becomes an object, so the custom adapter is necessary
 			final String json = plain.toJson(localDate);
 			assertTrue(json.trim().startsWith("{"),
 					"Gson 2.14.0+ built-in produces object (custom adapter still needed). Got: " + json);
 		} else {
-			// Gson 2.13.1 : no built-in adapter, module system blocks reflection → exception
+			// Gson 2.13.1: no built-in adapter, and the module system blocks reflection, so Gson fails
 			assertThrows(JsonIOException.class, () -> plain.toJson(localDate),
 					"Gson 2.13.1 cannot serialize LocalDate without custom adapter (proves adapters are essential)");
 		}
@@ -236,24 +219,23 @@ final class CoreJsonAdaptersGsonTest {
 		final ZonedDateTime zdt = ZonedDateTime.of(2025, 6, 5, 14, 30, 0, 0, ZoneId.of("Europe/Paris"));
 
 		if (IS_GSON_WITH_BUILTIN_JAVA_TIME) {
-			// Gson 2.14.0+ : produces some output but NOT our ISO_INSTANT format
+			// Gson 2.14.0 and later: the output is not the ISO_INSTANT format of the custom adapter
 			final String json = plain.toJson(zdt);
 			assertNotEquals(V_CORE_GSON.toJson(zdt), json.trim(),
 					"Plain Gson 2.14.0+ must NOT match custom adapter output (adapter still needed)");
 		} else {
-			// Gson 2.13.1 : no built-in adapter, module system blocks reflection → exception
+			// Gson 2.13.1: no built-in adapter, and the module system blocks reflection, so Gson fails
 			assertThrows(JsonIOException.class, () -> plain.toJson(zdt),
 					"Gson 2.13.1 cannot serialize ZonedDateTime without custom adapter (proves adapters are essential)");
 		}
 	}
 
 	/**
-	 * Print Gson version for diagnostic output.
+	 * Gson does not give its version, so the test prints whether Gson has its own java.time adapters.
 	 */
 	@Test
 	void printGsonVersion() {
 		final Gson _ = new Gson();
-		// Gson doesn't expose version publicly; infer from behavior
 		System.out.println("[Diagnostic] Gson java.time support: " + IS_GSON_WITH_BUILTIN_JAVA_TIME
 				+ " (true = 2.14.0+, false = 2.13.1 or earlier)");
 	}

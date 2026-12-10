@@ -26,9 +26,8 @@ import io.vertigo.core.node.component.di.DIInjector;
 import io.vertigo.core.node.config.NodeConfig;
 
 /**
- * Classe parente de tous les TNR associés à vertigo.
- *
- * @author jmforhan
+ * Base class for a test that needs a node: a new node starts before each test and closes after it.
+ * The injected fields of the test get their components from this node.
  */
 public abstract class AbstractTestCaseJU5 {
 	private AutoCloseableNode node;
@@ -38,12 +37,10 @@ public abstract class AbstractTestCaseJU5 {
 	}
 
 	/**
-	 * Méthode ne faisant rien.
-	 *
-	 * @param o object
+	 * Does nothing: a test calls it to use a value that it does not check.
 	 */
 	protected static void nop(final Object o) {
-		// rien
+		// nothing
 	}
 
 	@BeforeEach
@@ -53,12 +50,10 @@ public abstract class AbstractTestCaseJU5 {
 	}
 
 	/**
-	 * Initialisation du test pour implé spécifique.
-	 *
-	 * @throws Exception Erreur
+	 * Runs before each test, after the node starts.
 	 */
 	protected void doSetUp() throws Exception {
-		// pour implé spécifique
+		// nothing by default
 	}
 
 	@AfterEach
@@ -83,26 +78,21 @@ public abstract class AbstractTestCaseJU5 {
 	}
 
 	/**
-	 * Finalisation du test pour implé spécifique.
-	 *
-	 * @throws Exception Erreur
+	 * Runs after each test, before the node closes.
 	 */
 	protected void doTearDown() throws Exception {
-		// pour implé spécifique
+		// nothing by default
 	}
 
 	/**
-	 * Finalisation du test pour implé spécifique après le tear down.
-	 *
-	 * @throws Exception Erreur
+	 * Runs after each test, after the node closes.
 	 */
 	protected void doAfterTearDown() {
-		// pour implé spécifique
+		// nothing by default
 	}
 
 	/**
-	 * Configuration des tests.
-	 * @return App config
+	 * Runs before each test: each test gets a new node, built from this config.
 	 */
 	protected abstract NodeConfig buildNodeConfig();
 

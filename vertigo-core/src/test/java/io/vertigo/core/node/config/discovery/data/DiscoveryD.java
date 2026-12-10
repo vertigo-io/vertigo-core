@@ -20,10 +20,7 @@ package io.vertigo.core.node.config.discovery.data;
 import io.vertigo.core.node.component.Amplifier;
 
 /**
- * Example of a component defined as a proxy.
- * each method is marked with a specific annotation that explains what to do.
- * @author pchretien
- *
+ * {@link TrueAmplifierMethod} runs each method. It always returns true.
  */
 public interface DiscoveryD extends Amplifier {
 

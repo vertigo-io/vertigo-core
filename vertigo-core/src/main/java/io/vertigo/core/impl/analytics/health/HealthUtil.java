@@ -15,9 +15,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/**
- *
- */
 package io.vertigo.core.impl.analytics.health;
 
 import java.time.Instant;
@@ -39,24 +36,26 @@ import io.vertigo.core.util.ClassUtil;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * HealthAnalyticsUtil.
+ * Static methods that create the health check definitions and run the health checks.
  *
  * @author jmforhan, mlaroche
  */
 public final class HealthUtil {
 
-	private static final String PLUGIN_COUNTER_CHAR = "#";// char used in plugins for counting them plugin#1, plugin#2
+	private static final String PLUGIN_COUNTER_CHAR = "#";// the counter separator in plugin ids, as in plugin#1 and plugin#2
 
 	private HealthUtil() {
 		//private constructor for util classes
 	}
 
 	/**
-	 * Registers all methods annotated with @Suscriber on the object
-	 * @param componentId componentId to check
-	 * @param component Component to check
-	 * @param aopPlugin Aop plugin use for unwrap
-	 * @return List of HealthCheckDefinition
+	 * Creates a health check definition for each public method of the component marked with {@link HealthChecked}.
+	 * - the method must return a HealthMeasure, and must have no parameter
+	 * - the name of the method must start with check
+	 * - the name of the definition is Hchk, then the component id without #, then $, then the name of the method
+	 * - the module is the name of the module of the component, or vertigo-boot for a component of the boot
+	 *
+	 * @param aspectPlugin unwraps the component, so that the scan reads its real class
 	 */
 	public static List<HealthCheckDefinition> createHealthCheckDefinitions(final String componentId, final CoreComponent component, final AspectPlugin aspectPlugin) {
 		Assertion.check()
@@ -64,7 +63,7 @@ public final class HealthUtil {
 				.isNotNull(component)
 				.isNotNull(aspectPlugin);
 
-		//-- we construct a map of feature by componentId
+		//-- map each component id to the name of its module
 		final Map<String, String> featureByComponentId = new HashMap<>();
 		Node.getNode().getNodeConfig().bootConfig().coreComponentConfigs()
 				.forEach(componentConfig -> featureByComponentId.put(componentConfig.getId(), "vertigo-boot"));
@@ -73,7 +72,7 @@ public final class HealthUtil {
 				.forEach(moduleConfig -> moduleConfig.getComponentConfigs()
 						.forEach(componentConfig -> featureByComponentId.put(componentConfig.getId(), moduleConfig.name())));
 		//-----
-		//1. search all methods
+		//1. find the marked methods
 		return Stream.of(aspectPlugin.unwrap(component).getClass().getMethods())
 				.filter(method -> method.isAnnotationPresent(HealthChecked.class))
 				.map(method -> {
@@ -83,8 +82,8 @@ public final class HealthUtil {
 							.isTrue(method.getName().startsWith("check"), "health check methods of class {0} must start with check", component.getClass())
 							.isTrue(method.getParameterTypes().length == 0, "health check methods of class {0} must not have any parameter", component.getClass());
 					//-----
-					//2. For each method register a listener
-					// we remove # because it doesn't comply with definition naming rule
+					//2. create a definition for each method
+					// remove # because a definition name cannot contain it
 					final String healthCheckDefinitionName = "Hchk" + StringUtil.first2UpperCase(componentId.replace(PLUGIN_COUNTER_CHAR, "")) + "$" + method.getName();
 					return new HealthCheckDefinition(
 							healthCheckDefinitionName,
@@ -98,6 +97,10 @@ public final class HealthUtil {
 
 	}
 
+	/**
+	 * Runs the check method of each health check definition now.
+	 * A check method that throws an exception gives a RED health measure with the message of the exception.
+	 */
 	public static List<HealthCheck> getHealthChecks() {
 		return Node.getNode().getDefinitionSpace().getAll(HealthCheckDefinition.class).stream()
 				.map(HealthUtil::buildHealthCheck)
@@ -122,6 +125,9 @@ public final class HealthUtil {
 				healthMeasure);
 	}
 
+	/**
+	 * @return RED if a health check is RED, else YELLOW if a health check is YELLOW, else GREEN
+	 */
 	public static HealthStatus aggregate(final List<HealthCheck> healthChecks) {
 		Assertion.check().isNotNull(healthChecks);
 		//---

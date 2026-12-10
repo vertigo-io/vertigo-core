@@ -27,7 +27,6 @@ public final class StartedManagerInitializer implements ComponentInitializer {
 	@Inject
 	private StartedManager startedManager;
 
-	/** {@inheritDoc} */
 	@Override
 	public void init() {
 		Assertion.check()

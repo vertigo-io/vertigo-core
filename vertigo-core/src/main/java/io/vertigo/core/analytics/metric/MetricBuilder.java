@@ -24,7 +24,9 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.Builder;
 
 /**
- * The metric builder.
+ * Builds a metric.
+ * - the name, the feature and the status are required
+ * - without a measure instant, the metric gets the time of build()
  *
  * @author pchretien
  */
@@ -36,9 +38,6 @@ public final class MetricBuilder implements Builder<Metric> {
 	private Double myValue;
 	private Status myStatus;
 
-	/**
-	 * Constructor.
-	 */
 	MetricBuilder() {
 		super();
 	}

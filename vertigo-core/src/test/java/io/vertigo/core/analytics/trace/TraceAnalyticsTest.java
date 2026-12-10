@@ -38,21 +38,14 @@ import io.vertigo.core.node.config.NodeConfig;
 import io.vertigo.core.param.Param;
 import io.vertigo.core.plugins.analytics.log.LoggerAnalyticsConnectorPlugin;
 
-/**
- * Cas de Test JUNIT de l'API Analytics.
- *
- * @author pchretien, npiedeloup
- */
 public final class TraceAnalyticsTest extends AbstractTestCaseJU5 {
 
 	private static final String PRICE = "PRICE";
 
 	private static final String WEIGHT = "WEIGHT";
 
-	/** Base de données gérant les articles envoyés dans une commande. */
 	private static final String TEST_CATEGORY = "test";
 
-	/** Logger. */
 	private final Logger log = LogManager.getLogger(getClass());
 
 	@Inject
@@ -82,13 +75,11 @@ public final class TraceAnalyticsTest extends AbstractTestCaseJU5 {
 
 	@Override
 	protected void doTearDown() throws Exception {
-		Thread.sleep(1050); //wait daemon run once
+		Thread.sleep(1050); //wait for one run of the daemon
 	}
 
 	/**
-	 * Test simple avec deux compteurs.
-	 * Test sur l'envoi de 1000 articles d'un poids de 25 kg.
-	 * Chaque article coute 10€.
+	 * One trace increments two measures, a weight and a price, once for each of the 1000 articles.
 	 */
 	@Test
 	public void test1000Articles() {
@@ -110,13 +101,13 @@ public final class TraceAnalyticsTest extends AbstractTestCaseJU5 {
 	}
 
 	/**
-	 * Test pour vérifier que l'on peut se passer des processus si et seulement si le mode Analytics est désactivé.
+	 * Outside a trace, there is no current tracer, so the measure goes nowhere.
 	 */
 	@Test
 	public void testNoProcess() {
 		analyticsManager.getCurrentTracer().ifPresent(
 				tracer -> tracer.incMeasure(WEIGHT, 25));
-		//Dans le cas du dummy ça doit passer
+		//no current tracer: the call must not fail
 		assertTrue(true);
 	}
 
@@ -183,7 +174,7 @@ public final class TraceAnalyticsTest extends AbstractTestCaseJU5 {
 	}
 
 	/**
-	 * Même test après désactivation.
+	 * Same scenario as {@link #test1000Articles()}: no step disables analytics.
 	 */
 	@Test
 	public void testOff() {
@@ -191,10 +182,7 @@ public final class TraceAnalyticsTest extends AbstractTestCaseJU5 {
 	}
 
 	/**
-	 * Test de récursivité.
-	 * Test sur l'envoi de 1000 commandes contenant chacune 1000 articles d'un poids de 25 kg.
-	 * Chaque article coute 10€.
-	 * Les frais d'envoi sont de 5€.
+	 * Nested traces: the trace of the orders opens 1000 traces of {@link #test1000Articles()}.
 	 */
 	@Test
 	public void test1000Commandes() {
@@ -219,7 +207,7 @@ public final class TraceAnalyticsTest extends AbstractTestCaseJU5 {
 				tracer -> {
 					tracer.setTag("testTag", "MyTag");
 				});
-		//Dans le cas du tag ça doit passer
+		//a tag must not make the trace fail
 		assertTrue(true);
 	}
 
@@ -231,7 +219,7 @@ public final class TraceAnalyticsTest extends AbstractTestCaseJU5 {
 				tracer -> {
 					tracer.setMetadata("testMetaData", "MyMetaData");
 				});
-		//Dans le cas des metadata ça doit passer
+		//metadata must not make the trace fail
 		assertTrue(true);
 	}
 }

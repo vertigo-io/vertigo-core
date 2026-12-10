@@ -23,9 +23,7 @@ import io.vertigo.core.node.component.aop.data.aspects.OneMore;
 import jakarta.inject.Inject;
 
 /**
- * A component using constructor injection with an aspected method.
- *
- * @author skerdudou
+ * A component with an aspect on a method. The node injects its dependency by constructor.
  */
 public class G implements Component {
 	private final Computer computer;

@@ -20,9 +20,7 @@ package io.vertigo.core.node.component.amplifier.data;
 import io.vertigo.core.node.component.Amplifier;
 
 /**
- * Example of a component defined as a proxy.
- * each method is marked with a specific annotation that explains what to do.
- * @author pchretien
+ * {@link AggregatorAmplifierMethod} runs each method with the operation of its annotation.
  */
 public interface Aggregate extends Amplifier {
 

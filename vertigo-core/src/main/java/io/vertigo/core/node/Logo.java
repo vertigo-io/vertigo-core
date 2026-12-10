@@ -20,14 +20,14 @@ package io.vertigo.core.node;
 import java.io.PrintStream;
 
 /**
- * Displays logo.
+ * The vertigo logo, that the node prints when the node starts.
  *
  * @author pchretien
  */
 final class Logo {
 
 	private Logo() {
-		//constructor is protected
+		// The constructor is private: the class has only static methods.
 	}
 
 	public static void main(final String[] args) {
@@ -35,9 +35,7 @@ final class Logo {
 	}
 
 	/**
-	 * Displays logo in console.
-	 *
-	 * @param out Out
+	 * Prints the logo, with the version of vertigo.
 	 */
 	static void printCredits(final PrintStream out) {
 		out.println();

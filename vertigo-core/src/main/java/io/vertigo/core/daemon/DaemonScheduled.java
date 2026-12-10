@@ -23,9 +23,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Configures periodic execution of daemon methods.
- * Allows scheduling methods to run as background tasks
- * with specified intervals and monitoring options.
+ * Makes a daemon from a public method of a component.
+ * - the method takes no argument
+ * - the node registers a daemon definition for the method during the boot
  *
  * @author mlaroche
  */
@@ -34,20 +34,20 @@ import java.lang.annotation.Target;
 public @interface DaemonScheduled {
 
 	/**
-	 * Unique identifier for the scheduled daemon.
-	 * @return Daemon name
+	 * The name must start with Dmn, then an uppercase letter, as in DmnPurgeTempFile.
+	 * Two daemons cannot have the same name.
 	 */
 	String name();
 
 	/**
-	 * Time between daemon executions.
-	 * @return Interval in seconds
+	 * The delay between the end of a run and the start of the next run.
+	 * The first run starts one period after the end of the boot.
+	 * The period must be greater than 0.
 	 */
 	int periodInSeconds();
 
 	/**
-	 * Enables analytics monitoring for the daemon.
-	 * @return Whether to collect execution metrics
+	 * When true, the {@link io.vertigo.core.analytics.AnalyticsManager} traces each run in the category daemon.
 	 */
 	boolean analytics() default true;
 }

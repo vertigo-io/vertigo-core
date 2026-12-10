@@ -19,9 +19,6 @@ package io.vertigo.core.node.component.aop.data.components;
 
 import io.vertigo.core.node.component.aop.data.MyException;
 
-/**
- * @author prahmoune
- */
 public class BImpl implements B {
 	private boolean initialized;
 	private boolean finalized;

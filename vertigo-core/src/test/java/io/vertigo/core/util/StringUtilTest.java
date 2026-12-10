@@ -24,11 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * Test de l'utilitaitre de manipulation des strings.
- *
- * @author pchretien
- */
 public final class StringUtilTest {
 	private static final String XXX_YYY_ZZZ = "XXX_YYY_ZZZ";
 
@@ -41,9 +36,6 @@ public final class StringUtilTest {
 		assertFalse(StringUtil.isBlank(" a "));
 	}
 
-	/**
-	 * Test de la fonction de remplacement.
-	 */
 	@Test
 	public void testStringReplace() {
 		assertEquals("azertyuiop", StringUtil.replace("azertYYuiop", "YY", "y"));
@@ -51,7 +43,7 @@ public final class StringUtilTest {
 		assertEquals("yyyaYay", StringUtil.replace("YYYYYYaYaYY", "YY", "y"));
 		assertEquals("YY", StringUtil.replace("YYY", "YY", "Y"));
 
-		//On vérifie si la chaine à remplacer n'existe pas.
+		//the string to replace is absent: the text does not change
 		assertEquals("azertyuiop", StringUtil.replace("azertyuiop", "ZZ", "Y"));
 	}
 
@@ -216,7 +208,7 @@ public final class StringUtilTest {
 	@Test
 	public void testformatWithError() {
 		Assertions.assertThrows(Exception.class,
-				//Si on oublie de fermer une parenthèse
+				//a brace is not closed
 				() -> StringUtil.format("bonjour {0 monde", "le"));
 	}
 }

@@ -32,16 +32,14 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.VSystemException;
 
 /**
- * Implements parsing of a date expression.
- * y=year, M=month, w=week
- * d=day, h=hour, m=minute, s= second
- * Mind the UpperCase : 'M'onth and 'm'inute !
- * now+1d
- * now-6d
- * now+2w
- * now-12M
- * now-2y
- * "06/12/2003", "dd/MM/yyyy"
+ * Parses a date expression for {@link DateUtil}.
+ * - now gives the current date or the current instant
+ * - now+Nu and now-Nu add or remove N units u, for example now+1d, now-6d, now+2w, now-12M, now-2y
+ * - the units are y (year), M (month), w (week) and d (day)
+ * - an Instant also accepts h (hour), m (minute) and s (second)
+ * - M is a month and m is a minute: the case counts
+ * - the units are added in the calendar of the time zone of the JVM
+ * - a LocalDate can also be absolute: 06/12/2003 with the pattern dd/MM/yyyy
  *
  * @author mlaroche
  */
@@ -76,12 +74,8 @@ final class DateQueryParserUtil {
 	}
 
 	/**
-	 * Returns the date corresponding to the given expression.
-	 * The syntax is of the form now((+/-)eeeUNIT) or a GMT date/time in the format dd/MM/yy hh:mm:ss
-	 *
-	 * @param dateExpression Expression
-	 * @param datePattern Pattern used to define a date (dd/MM/YYYY hh:mm:ss)
-	 * @return date
+	 * Accepts only an expression relative to now: an absolute date throws an IllegalStateException.
+	 * The datePattern is checked, but not used.
 	 */
 	static Instant parseAsInstant(final String dateExpression, final String datePattern) {
 		Assertion.check()
@@ -90,7 +84,7 @@ final class DateQueryParserUtil {
 				.isTrue(dateExpression.startsWith(NOW), "Instant evaluation is always relative to now");
 		//---
 		if (NOW.equals(dateExpression)) {
-			//today is gonna be the day
+			//the current instant
 			return Instant.now();
 		}
 		if (dateExpression.startsWith(NOW)) {
@@ -99,13 +93,13 @@ final class DateQueryParserUtil {
 			//---
 			//operand = 21d
 			final String operand = dateExpression.substring(index + 1);
-			//NOW+21DAY or NOW-12MONTH
+			//for example now+21d or now-12M
 			final Matcher matcher = PATTERN_INSTANT.matcher(operand);
 			Assertion.check()
 					.isTrue(matcher.matches(), "The second operand does not match the pattern {0}", PATTERN_INSTANT.toString());
 			//---
 			final String calendarUnit = matcher.group(2);
-			//We check that we have found a real unit Calendar and not 'NOW+15DAL'
+			//the pattern also matches ',' and ' ': check that the unit is a real unit
 			if (!CALENDAR_UNITS_INSTANT.containsKey(calendarUnit)) {
 				throw new VSystemException("unit '" + calendarUnit + "' is not allowed. You must use a unit among : " + CALENDAR_UNITS_INSTANT.keySet());
 			}
@@ -116,9 +110,13 @@ final class DateQueryParserUtil {
 			calendar.add(CALENDAR_UNITS_INSTANT.get(calendarUnit), unitCount);
 			return calendar.toInstant();
 		}
+		//never reached: the first check refuses an expression that does not start with now
 		return LocalDateTime.parse(dateExpression, DateTimeFormatter.ofPattern(datePattern)).toInstant(ZoneOffset.UTC);
 	}
 
+	/**
+	 * The datePattern must not contain H or m: a LocalDate has no time.
+	 */
 	static LocalDate parseAsLocalDate(final String dateExpression, final String datePattern) {
 		Assertion.check()
 				.isNotBlank(dateExpression)
@@ -126,7 +124,7 @@ final class DateQueryParserUtil {
 				.isFalse(datePattern.contains("H") || datePattern.contains("m"), "LocalDate evaluation cannot contain HH ou mm in the pattern");
 		//---
 		if (NOW.equals(dateExpression)) {
-			//today is gonna be the day
+			//the current date
 			return LocalDate.now();
 		}
 		if (dateExpression.startsWith(NOW)) {
@@ -135,13 +133,13 @@ final class DateQueryParserUtil {
 			//---
 			//operand = 21d
 			final String operand = dateExpression.substring(index + 1);
-			//NOW+21DAY or NOW-12MONTH
+			//for example now+21d or now-12M
 			final Matcher matcher = PATTERN_LOCAL_DATE.matcher(operand);
 			Assertion.check()
 					.isTrue(matcher.matches(), "The second operand does not match the pattern {0}", PATTERN_LOCAL_DATE.toString());
 			//---
 			final String calendarUnit = matcher.group(2);
-			//We check that we have found a real unit Calendar and not 'NOW+15DAL'
+			//the pattern also matches ',' and ' ': check that the unit is a real unit
 			if (!CALENDAR_UNITS_LOCAL_DATE.containsKey(calendarUnit)) {
 				throw new VSystemException("unit '" + calendarUnit + "' is not allowed. You must use a unit among : " + CALENDAR_UNITS_LOCAL_DATE.keySet());
 			}

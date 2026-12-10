@@ -50,23 +50,32 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.definition.DefinitionId;
 
 /**
- * Core JSON serialization adapters for Vertigo framework.
- * Provides type adapters for:
- * - Date/Time types (Date, LocalDate, ZonedDateTime, Instant)
- * - Collections (List, Map, Set)
- * - Core types (DefinitionId, Optional, Class)
- * - Custom exclusion strategies
- * 
- * Configures default serialization behavior and null handling.
+ * The Gson adapters of Vertigo core, for dates, empty collections, DefinitionId, Optional and Class.
  *
  * @author mlaroche
  */
 public class CoreJsonAdapters {
 
+	/**
+	 * A Gson with {@link #addCoreGsonConfig}, serializeNulls set to false, and pretty printing.
+	 */
 	public static final Gson V_CORE_GSON = addCoreGsonConfig(new GsonBuilder(), false)
 			.setPrettyPrinting()
 			.create();
 
+	/**
+	 * Adds the core adapters to the builder, and returns the same builder.
+	 * - Date and Instant: ISO8601 in UTC, see {@link UTCDateUtil}
+	 * - LocalDate: yyyy-MM-dd
+	 * - ZonedDateTime: an ISO instant in UTC, so the original zone is lost
+	 * - String: an empty JSON string is read as null
+	 * - DefinitionId: the name of the definition
+	 * - Optional: its value, or null when it is empty
+	 * - Class: the name of the class
+	 * - a field with {@link JsonExclude} is not written
+	 *
+	 * @param serializeNulls false to write an empty List or an empty Map as null
+	 */
 	public static GsonBuilder addCoreGsonConfig(final GsonBuilder gsonBuilder, final boolean serializeNulls) {
 		Assertion.check().isNotNull(gsonBuilder);
 		//---
@@ -76,7 +85,7 @@ public class CoreJsonAdapters {
 				.registerTypeAdapter(LocalDate.class, new LocalDateAdapter())
 				.registerTypeAdapter(ZonedDateTime.class, new ZonedDateTimeAdapter())
 				.registerTypeAdapter(Instant.class, new InstantAdapter())
-				.registerTypeAdapter(String.class, new EmptyStringAsNull())// add "" <=> null
+				.registerTypeAdapter(String.class, new EmptyStringAsNull())// reads "" as null
 				.registerTypeAdapter(TypeToken.get(Collections.EMPTY_MAP.getClass()).getType(), new EmptyMapAdapter())
 				.registerTypeAdapter(TypeToken.get(Collections.EMPTY_LIST.getClass()).getType(), new EmptyListAdapter())
 				.registerTypeAdapter(TypeToken.get(Collections.EMPTY_SET.getClass()).getType(), new EmptySetAdapter());
@@ -96,89 +105,61 @@ public class CoreJsonAdapters {
 
 	}
 
-	/**
-	 * UTC-aware adapter for Date serialization.
-	 * Handles conversion between Date objects and ISO8601 strings.
-	 */
 	private static class UTCDateAdapter implements JsonSerializer<Date>, JsonDeserializer<Date> {
 
-		/** {@inheritDoc} */
 		@Override
 		public JsonElement serialize(final Date date, final Type type, final JsonSerializationContext jsonSerializationContext) {
 			//Use INPUT_DATE_FORMATS[0] => ISO8601 format
 			return new JsonPrimitive(UTCDateUtil.formatISO8601(date));
 		}
 
-		/** {@inheritDoc} */
 		@Override
 		public Date deserialize(final JsonElement jsonElement, final Type type, final JsonDeserializationContext jsonDeserializationContext) {
 			return UTCDateUtil.parse(jsonElement.getAsString());
 		}
 	}
 
-	/**
-	 * Adapter for LocalDate serialization.
-	 * Uses ISO local date format (yyyy-MM-dd).
-	 */
 	private static class LocalDateAdapter implements JsonSerializer<LocalDate>, JsonDeserializer<LocalDate> {
 
-		/** {@inheritDoc} */
 		@Override
 		public JsonElement serialize(final LocalDate date, final Type typeOfSrc, final JsonSerializationContext context) {
-			return new JsonPrimitive(date.format(DateTimeFormatter.ISO_LOCAL_DATE)); // "yyyy-mm-dd"
+			return new JsonPrimitive(date.format(DateTimeFormatter.ISO_LOCAL_DATE)); // yyyy-MM-dd
 		}
 
-		/** {@inheritDoc} */
 		@Override
 		public LocalDate deserialize(final JsonElement jsonElement, final Type type, final JsonDeserializationContext jsonDeserializationContext) {
 			return LocalDate.parse(jsonElement.getAsString(), DateTimeFormatter.ISO_LOCAL_DATE);
 		}
 	}
 
-	/**
-	 * Adapter for ZonedDateTime serialization.
-	 * Converts to/from UTC ISO instant format.
-	 */
 	private static class ZonedDateTimeAdapter implements JsonSerializer<ZonedDateTime>, JsonDeserializer<ZonedDateTime> {
 
-		/** {@inheritDoc} */
 		@Override
 		public JsonElement serialize(final ZonedDateTime date, final Type typeOfSrc, final JsonSerializationContext context) {
-			return new JsonPrimitive(date.format(DateTimeFormatter.ISO_INSTANT.withZone(ZoneId.of("UTC")))); // "yyyy-mm-ddTHH:MI:SSZ"
+			return new JsonPrimitive(date.format(DateTimeFormatter.ISO_INSTANT.withZone(ZoneId.of("UTC")))); // ISO instant in UTC, for example 2024-01-31T10:15:30Z
 		}
 
-		/** {@inheritDoc} */
 		@Override
 		public ZonedDateTime deserialize(final JsonElement jsonElement, final Type type, final JsonDeserializationContext jsonDeserializationContext) {
 			return ZonedDateTime.parse(jsonElement.getAsString(), DateTimeFormatter.ISO_INSTANT.withZone(ZoneId.of("UTC")));
 		}
 	}
 
-	/**
-	 * Adapter for Instant serialization.
-	 * Uses UTC ISO8601 format.
-	 */
 	private static class InstantAdapter implements JsonSerializer<Instant>, JsonDeserializer<Instant> {
 
-		/** {@inheritDoc} */
 		@Override
 		public JsonElement serialize(final Instant date, final Type typeOfSrc, final JsonSerializationContext context) {
-			return new JsonPrimitive(UTCDateUtil.formatInstantISO8601(date)); // "yyyy-mm-ddTHH:MI:SSZ"
+			return new JsonPrimitive(UTCDateUtil.formatInstantISO8601(date)); // yyyy-MM-ddTHH:mm:ss.SSSZ in UTC
 		}
 
-		/** {@inheritDoc} */
 		@Override
 		public Instant deserialize(final JsonElement jsonElement, final Type type, final JsonDeserializationContext jsonDeserializationContext) {
 			return UTCDateUtil.parseInstant(jsonElement.getAsString());
 		}
 	}
 
-	/**
-	 * Converts empty strings to null during deserialization.
-	 */
 	private static class EmptyStringAsNull implements JsonDeserializer<String> {
 
-		/** {@inheritDoc} */
 		@Override
 		public String deserialize(final JsonElement jsonElement, final Type type, final JsonDeserializationContext jsonDeserializationContext) {
 			final String value = jsonElement.getAsString();
@@ -189,10 +170,6 @@ public class CoreJsonAdapters {
 		}
 	}
 
-	/**
-	 * Handles empty Map serialization.
-	 * Ensures consistent representation of empty maps.
-	 */
 	private static class EmptyMapAdapter extends TypeAdapter<Map> {
 		@Override
 		public void write(final JsonWriter out, final Map value) throws IOException {
@@ -207,10 +184,6 @@ public class CoreJsonAdapters {
 		}
 	}
 
-	/**
-	 * Handles empty Set serialization.
-	 * Ensures consistent representation of empty sets.
-	 */
 	private static class EmptySetAdapter extends TypeAdapter<Set> {
 		@Override
 		public void write(final JsonWriter out, final Set value) throws IOException {
@@ -225,10 +198,6 @@ public class CoreJsonAdapters {
 		}
 	}
 
-	/**
-	 * Handles empty List serialization.
-	 * Ensures consistent representation of empty lists.
-	 */
 	private static class EmptyListAdapter extends TypeAdapter<List> {
 		@Override
 		public void write(final JsonWriter out, final List value) throws IOException {
@@ -243,22 +212,14 @@ public class CoreJsonAdapters {
 		}
 	}
 
-	/**
-	 * Serializes DefinitionId using definition name.
-	 */
 	private static final class DefinitionIdJsonSerializer implements JsonSerializer<DefinitionId> {
-		/** {@inheritDoc} */
 		@Override
 		public JsonElement serialize(final DefinitionId src, final Type typeOfSrc, final JsonSerializationContext context) {
 			return context.serialize(src.get().getName());
 		}
 	}
 
-	/**
-	 * Custom Map serializer that converts empty maps to null.
-	 */
 	private static final class MapJsonSerializer implements JsonSerializer<Map> {
-		/** {@inheritDoc} */
 		@Override
 		public JsonElement serialize(final Map src, final Type typeOfSrc, final JsonSerializationContext context) {
 			if (src.isEmpty()) {
@@ -268,12 +229,8 @@ public class CoreJsonAdapters {
 		}
 	}
 
-	/**
-	 * Custom List serializer that converts empty lists to null.
-	 */
 	private static final class ListJsonSerializer implements JsonSerializer<List> {
 
-		/** {@inheritDoc} */
 		@Override
 		public JsonElement serialize(final List src, final Type typeOfSrc, final JsonSerializationContext context) {
 			if (src.isEmpty()) {
@@ -283,12 +240,7 @@ public class CoreJsonAdapters {
 		}
 	}
 
-	/**
-	 * Implements JsonExclude annotation processing.
-	 * Skips fields marked with @JsonExclude.
-	 */
 	private static final class JsonExclusionStrategy implements ExclusionStrategy {
-		/** {@inheritDoc} */
 		@Override
 		public boolean shouldSkipField(final FieldAttributes arg0) {
 			return arg0.getAnnotation(JsonExclude.class) != null;
@@ -300,11 +252,7 @@ public class CoreJsonAdapters {
 		}
 	}
 
-	/**
-	 * Serializes Class objects using class name.
-	 */
 	private static final class ClassJsonSerializer implements JsonSerializer<Class> {
-		/** {@inheritDoc} */
 		@Override
 		public JsonElement serialize(final Class src, final Type typeOfSrc, final JsonSerializationContext context) {
 			return new JsonPrimitive(src.getName());
@@ -312,12 +260,11 @@ public class CoreJsonAdapters {
 	}
 
 	private static final class OptionJsonSerializer implements JsonSerializer<Optional> {
-		/** {@inheritDoc} */
 		@Override
 		public JsonElement serialize(final Optional src, final Type typeOfSrc, final JsonSerializationContext context) {
 			return src.isPresent()
 					? context.serialize(src.get())
-					: null; //rien
+					: null; //empty Optional
 		}
 	}
 

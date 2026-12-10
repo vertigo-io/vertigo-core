@@ -18,12 +18,15 @@
 package io.vertigo.core.node.component;
 
 /**
- * Initializer of components.
+ * An object that the node creates and injects, then runs once when the node starts.
+ * - the node does not register an initializer in the component space
+ * - an initializer cannot be Activeable
+ *
  * @author npiedeloup, pchretien
  */
 public interface ComponentInitializer {
 	/**
-	 * Initialize.
+	 * The node calls this method once, after all the components start and before the hooks run.
 	 */
 	void init();
 }

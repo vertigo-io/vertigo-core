@@ -18,69 +18,35 @@
 package io.vertigo.core.daemon;
 
 /**
- * Represents execution statistics about registered daemons.
+ * The stat of one daemon: the count of its runs, of its successes and of its failures, and its status.
  *
- * This interface provides detailed statistics about the execution of registered daemons.
- * 
- * @author: pchretien
+ * @author pchretien
  */
 public interface DaemonStat {
-	/**
-     * Enumeration representing the status of daemon execution.
-     */
 	enum Status {
-		  /** Waiting for the next execution. */
+		/** The daemon waits for its next run. */
 		pending,
-		 /** Currently running. */
+		/** A run of the daemon is in progress. */
 		running
 	}
 
-	 /**
-     * Gets the name of the daemon.
-     *
-     * @return the name of the daemon.
-     */
 	String getDaemonName();
 
-	 /**
-     * Gets the period (in seconds) at which the daemon is configured to run.
-     *
-     * @return the period (in seconds) at which the daemon is configured to run.
-     */
 	int getDaemonPeriodInSecond();
 
-	 /**
-     * Gets the total number of executions since the daemon started.
-     *
-     * @return the total number of executions since the daemon started.
-     */
+	/**
+	 * The count of the finished runs: the successes plus the failures.
+	 */
 	long getCount();
 
-    /**
-     * Gets the number of successful executions since the daemon started.
-     *
-     * @return the number of successful executions since the daemon started.
-     */
 	long getSuccesses();
 
-	/**
-     * Gets the number of failures since the daemon started.
-     *
-     * @return the number of failures since the daemon started.
-     */
 	long getFailures();
 
-	 /**
-     * Gets the current status of the daemon execution.
-     *
-     * @return the current status of the daemon execution.
-     */
 	Status getStatus();
 
 	/**
-     * Checks if the last execution of the daemon was successful.
-     *
-     * @return {@code true} if the last execution was successful, {@code false} otherwise.
-     */
+	 * False when the daemon has no finished run yet.
+	 */
 	boolean isLastExecSuccess();
 }

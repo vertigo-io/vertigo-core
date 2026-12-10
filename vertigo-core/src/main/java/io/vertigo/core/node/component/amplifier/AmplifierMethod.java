@@ -21,21 +21,20 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 
 /**
- * Transforms a method to a parameterized client by a simple annotation
+ * Runs the methods of an {@link io.vertigo.core.node.component.Amplifier} that carry its annotation.
  *
  * @author pchretien
  */
 public interface AmplifierMethod {
 	/**
-	 * Executes the methods with args as a function
-	 * @param method the method
-	 * @param args the args
-	 * @return the result
+	 * The proxy of the amplifier calls this method for each call of an annotated method, after the aspects.
 	 */
 	Object invoke(final Method method, final Object[] args);
 
 	/**
-	* @return the annotation that must be used to mark the methods
-	*/
+	 * The annotation that marks the methods of an amplifier for this amplifier method.
+	 * This annotation must carry {@link AmplifierMethodAnnotation}.
+	 * Two amplifier methods cannot share one annotation.
+	 */
 	Class<? extends Annotation> getAnnotationType();
 }

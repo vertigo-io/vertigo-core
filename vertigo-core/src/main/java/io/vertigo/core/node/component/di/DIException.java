@@ -18,26 +18,17 @@
 package io.vertigo.core.node.component.di;
 
 /**
- * Thrown if an exception occurs during a method concerning dependency injection.
+ * The error that the injector and the reactor throw.
  *
  * @author pchretien
  */
 final class DIException extends RuntimeException {
 	private static final long serialVersionUID = 1L;
 
-	/**
-	 * Constructor.
-	 * @param msg message
-	 */
 	DIException(final String msg) {
 		super(msg);
 	}
 
-	/**
-	 * Constructor.
-	 * @param msg message
-	 * @param t cause exception
-	 */
 	DIException(final String msg, final Throwable t) {
 		super(msg, t);
 	}

@@ -25,21 +25,11 @@ import io.vertigo.core.node.component.Connector;
 import io.vertigo.core.param.Param;
 
 /**
- * This class defines the configuration of a connector.
- *
- * A connector is defined by
- *  - an api class
- *  - a implementation class
- *  - a list of params
- *
- * The same connector can be used many times with distincts params
- *  - for example : two connections to differents timeseries databases
+ * - the same impl can appear many times with other params, for example to connect to two databases
+ * - the api is optional: when it is present, it is an interface that the impl implements
+ * - the id of the connector comes from its api, else from its impl
  *
  * @author mlaroche
- * 
- * @param apiClassOpt the api class of the connector
- * @param implClass the impl class of the connector
- * @param params the params
  */
 public record ConnectorConfig(
 		Optional<Class<? extends Connector>> apiClassOpt,

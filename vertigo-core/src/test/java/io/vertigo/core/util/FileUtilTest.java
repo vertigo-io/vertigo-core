@@ -20,11 +20,6 @@ package io.vertigo.core.util;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * Test of the file manipulation utility.
- *
- * @author skerdudou
- */
 public final class FileUtilTest {
 
 	@Test

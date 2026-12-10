@@ -18,45 +18,19 @@
 package io.vertigo.core.lang;
 
 /**
- * Type adapter for converting between basic and custom Java types.
- * Enables storage and handling of custom types by mapping them to supported basic types:
- * - Numbers (Integer, Long, Double, BigDecimal)
- * - Boolean values
- * - Text (String)
- * - Dates (LocalDate, Instant)
- * - Binary data (DataStream)
- * 
- * Example: EmailAddress (custom) <-> String (basic)
- * 
- * Adapters must handle null values correctly.
+ * Converts a custom Java type to a {@link BasicType} and back, so that Vertigo can store it.
+ * - example: an EmailAddress is stored as a String
+ * - toJava and toBasic must accept null
  *
  * @author pchretien
- * @param <J> Custom Java type (e.g. EmailAddress, GeoPoint)
- * @param <B> Basic type for storage (e.g. String, Integer)
+ * @param <J> the custom Java type, for example EmailAddress or GeoPoint
+ * @param <B> the Java class of the basic type, for example String or Integer
  */
 public interface BasicTypeAdapter<J, B> {
-	/**
-	 * Converts from basic type to custom Java type.
-	 * 
-	 * @param basicValue Value in basic type format
-	 * @param javaType Target Java class
-	 * @return Converted value in custom type
-	 */
 	J toJava(B basicValue, Class<J> javaType);
 
-	/**
-	 * Converts from custom Java type to basic type.
-	 * 
-	 * @param javaValue Custom type value (may be null)
-	 * @return Value converted to basic type
-	 */
 	B toBasic(J javaValue);
 
-	/**
-	 * Gets the basic type used for storage.
-	 * 
-	 * @return Basic type for this adapter
-	 */
 	BasicType getBasicType();
 
 }

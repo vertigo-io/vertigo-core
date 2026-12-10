@@ -18,25 +18,21 @@
 package io.vertigo.core.node.component;
 
 /**
- * Defines a contract for components that support activation and deactivation lifecycle behavior.
- * Implementations of this interface manage the lifecycle of components by providing start and stop operations.
- * - The start() method is invoked after the component is created and fully initialized (e.g., after dependency injection for components built via configuration).
- * - The stop()  method is invoked before the component is destroyed.
- *  
+ * A component that the node starts during the boot and stops when the node closes.
+ *
  * @author pchretien
  */
 public interface Activeable {
 	/**
-	 * Initializes and activates the component.
-	 * This method is called after the component has been created and fully initialized, typically after dependency injection for components built via configuration.
-	 * Implementations should perform any necessary setup or resource allocation to prepare the component for use.
+	 * The node calls this method once, after it creates and injects all the components and loads all the definitions.
+	 * If this method fails, the boot fails.
 	 */
 	void start();
 
 	/**
-	 * Deactivates and prepares the component for destruction.
-	 * This method is called before the component is stopped or destroyed.
-	 * Implementations should release resources, terminate processes, or perform cleanup to ensure a graceful shutdown.
+	 * The node calls this method when it closes, in the reverse order of start.
+	 * The node also calls it after a failed start, so it must work on a component that did not fully start.
+	 * The node logs an exception from this method, then stops the other components.
 	 */
 	void stop();
 }

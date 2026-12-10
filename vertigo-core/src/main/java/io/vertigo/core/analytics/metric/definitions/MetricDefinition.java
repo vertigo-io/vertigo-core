@@ -26,9 +26,8 @@ import io.vertigo.core.node.definition.AbstractDefinition;
 import io.vertigo.core.node.definition.DefinitionPrefix;
 
 /**
- * This definition defines a metric
- * 			- a definition name
- * 			- a way to get a list of metrics
+ * A metric supplier in the definition space.
+ *
  * @author mlaroche, pchretien
  */
 @DefinitionPrefix(MetricDefinition.PREFIX)
@@ -37,9 +36,7 @@ public final class MetricDefinition extends AbstractDefinition<MetricDefinition>
 	private final Supplier<List<Metric>> metricSupplier;
 
 	/**
-	 * Constructor
-	 * @param name Definition name
-	 * @param metricSupplier the  method that provides a list of metrics
+	 * @param name must start with Met
 	 */
 	public MetricDefinition(
 			final String name,
@@ -51,9 +48,6 @@ public final class MetricDefinition extends AbstractDefinition<MetricDefinition>
 		this.metricSupplier = metricSupplier;
 	}
 
-	/**
-	 * @return the check method that provides a health measure
-	 */
 	public Supplier<List<Metric>> getMetricSupplier() {
 		return metricSupplier;
 	}

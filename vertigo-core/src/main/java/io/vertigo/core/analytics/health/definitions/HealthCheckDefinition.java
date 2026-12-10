@@ -25,11 +25,8 @@ import io.vertigo.core.node.definition.AbstractDefinition;
 import io.vertigo.core.node.definition.DefinitionPrefix;
 
 /**
- * This defines a health check with
- * 			- a definition name
- * 			- a health check name
- * 			- a checker
- * 			- a way to test that provides a HealthMeasure
+ * A health check in the definition space, with the supplier of its health measure.
+ *
  * @author mlaroche, pchretien
  */
 @DefinitionPrefix(HealthCheckDefinition.PREFIX)
@@ -43,11 +40,10 @@ public final class HealthCheckDefinition extends AbstractDefinition<HealthCheckD
 	private final Supplier<HealthMeasure> checkMethod;
 
 	/**
-	 * Constructor
-	 * @param name the definition name (must be unique)
-	 * @param healthCheckName the name of the health check (must be unique)
-	 * @param checker the name of the component that is responsible of providing the measure
-	 * @param checkMethod the check method that provides a health measure
+	 * @param name must start with Hchk
+	 * @param checker the id of the component that owns the health check
+	 * @param module the name of the module of the checker
+	 * @param feature the group of related health checks, for example database or billing
 	 */
 	public HealthCheckDefinition(
 			final String name,
@@ -72,16 +68,10 @@ public final class HealthCheckDefinition extends AbstractDefinition<HealthCheckD
 		this.checkMethod = checkMethod;
 	}
 
-	/**
-	 * @return the health check name;
-	 */
 	public String getHealthCheckName() {
 		return healthCheckName;
 	}
 
-	/**
-	 * @return the name of the health checker
-	 */
 	public String getChecker() {
 		return checker;
 	}
@@ -94,9 +84,6 @@ public final class HealthCheckDefinition extends AbstractDefinition<HealthCheckD
 		return feature;
 	}
 
-	/**
-	 * @return the check method that provides a health measure
-	 */
 	public Supplier<HealthMeasure> getCheckMethod() {
 		return checkMethod;
 	}

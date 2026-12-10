@@ -20,11 +20,9 @@ package io.vertigo.core.node.config;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * A resource is defined by
- * - a type
- * - a path
- * A resource can be a file, a blob or a simple java class.
- * A resource is used to configure a module.
+ * A resource that the node gives to a definition provider when the node starts.
+ * - the definition provider gives the meaning of the type and of the path
+ * - the path can point to a file, a blob or a Java class
  *
  * @author pchretien
  */

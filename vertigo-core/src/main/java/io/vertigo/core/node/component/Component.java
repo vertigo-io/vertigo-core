@@ -18,17 +18,9 @@
 package io.vertigo.core.node.component;
 
 /**
- * Defines the common interface for components in the system.
- *
- * Represents a modular building block in a module, integrating with 
- * - plugins, 
- * - connectors, 
- * - amplifiers.
- * 
- * Components can be utilized by other core components to build complex systems, ensuring flexibility and interoperability.
+ * The main kind of {@link CoreComponent}: it gives the services of a module to the other components.
  *
  * @author pchretien
- * @see CoreComponent
  */
 public non-sealed interface Component extends CoreComponent {
 	// 

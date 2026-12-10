@@ -26,13 +26,14 @@ import io.vertigo.core.impl.resource.ResourceResolverPlugin;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * URL resolution using the standard java.net.URL.
+ * {@link ResourceResolverPlugin} for a URL with the protocol file, jar or classpath.
+ * - a resource with :// must start with file://, jar:// or classpath://
+ * - the plugin opens the URL and reads its first byte to check it
  *
  * @author npiedeloup
  */
 public final class URLResourceResolverPlugin implements ResourceResolverPlugin {
 
-	/** {@inheritDoc} */
 	@Override
 	public URL resolve(final String resource) {
 		Assertion.check().isNotNull(resource);
@@ -41,7 +42,7 @@ public final class URLResourceResolverPlugin implements ResourceResolverPlugin {
 				!resource.startsWith("file://") &&
 				!resource.startsWith("classpath://") &&
 				!resource.startsWith("jar://")) {
-			return null; // Only file, jar, classpath protocols are supported
+			return null; // only the protocols file, jar and classpath
 		}
 
 		try {

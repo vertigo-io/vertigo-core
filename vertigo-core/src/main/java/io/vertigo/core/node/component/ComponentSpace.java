@@ -20,14 +20,13 @@ package io.vertigo.core.node.component;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * Centralized access to components and plugins.
+ * The space where the node registers all its components, plugins, connectors and amplifiers included.
+ *
  * @author pchretien
  */
 public interface ComponentSpace extends Container {
 	/**
-	 * Resolve a component from its class.
-	 * @param componentClass Type of the component
-	 * @return Component
+	 * The id is the simple name of the class, with a lower-case first letter.
 	 */
 	default <C> C resolve(final Class<C> componentClass) {
 		final String normalizedId = StringUtil.first2LowerCase(componentClass.getSimpleName());

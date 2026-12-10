@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * The StringUtil class provides useful methods to manipulate strings.
+ * Tests and transforms strings: blank test, case conversion, replacement and message format.
  *
  * @author pchretien
  */
@@ -31,31 +31,17 @@ public final class StringUtil {
 	private static final Pattern UPPER_CAMEL_CASE_PATTERN = Pattern.compile("[A-Z][a-zA-Z0-9]*");
 	private static final Pattern LOWER_CAMEL_CASE_PATTERN = Pattern.compile("[a-z][a-zA-Z0-9]*");
 
-	/**
-	 * Constructor
-	 */
 	private StringUtil() {
 		//private constructor
 	}
 
 	/**
-	 * Tests if a string is blank.
-	 * ie null or blank (space, \t \n \r \p ...)
-	 *
-	 * @param strValue String
-	 * @return true if the string contains only blank characters
-	 * @see java.lang.Character isWhitespace(char)
+	 * Returns true for null, for an empty string, and for a string with only white space ({@link Character#isWhitespace(int)}).
 	 */
 	public static boolean isBlank(final String strValue) {
 		return strValue == null || strValue.isBlank();
 	}
 
-	/**
-	 * Lowercases the first letter.
-	 *
-	 * @param strValue non null String
-	 * @return String with the first letter in lowercase
-	 */
 	public static String first2LowerCase(final String strValue) {
 		Assertion.check().isNotNull(strValue);
 		//-----
@@ -65,12 +51,6 @@ public final class StringUtil {
 		return Character.toLowerCase(strValue.charAt(0)) + strValue.substring(1);
 	}
 
-	/**
-	 * Uppercases the first letter.
-	 *
-	 * @param strValue non null String
-	 * @return String with the first letter in uppercase
-	 */
 	public static String first2UpperCase(final String strValue) {
 		Assertion.check().isNotNull(strValue);
 		//-----
@@ -81,33 +61,21 @@ public final class StringUtil {
 	}
 
 	/**
-	 * XXX_YYY_ZZZ -> xxxYyyZzz.
-	 *
-	 * @param str the string to transform
-	 * @return camelCase
+	 * Converts XXX_YYY_ZZZ to xxxYyyZzz.
+	 * - the string must not be empty, and must not contain __
+	 * - a letter followed by a digit needs a _ between them: XXX_1, not XXX1
 	 */
 	public static String constToLowerCamelCase(final String str) {
 		return constToCamelCase(str, false);
 	}
 
 	/**
-	 * XXX_YYY_ZZZ -> XxxYyyZzz.
-	 *
-	 * @param str the string to transform
-	 * @return CamelCase
+	 * Converts XXX_YYY_ZZZ to XxxYyyZzz, with the rules of {@link #constToLowerCamelCase}.
 	 */
 	public static String constToUpperCamelCase(final String str) {
 		return constToCamelCase(str, true);
 	}
 
-	/**
-	 * XXX_YYY_ZZZ -> XxxYyyZzz ou xxxYyyZzz.
-	 *
-	 * @param str the string to transform
-	 * @param first2UpperCase whether the first letter should be uppercased
-	 * @return a string corresponding to str in lowercase without underscores,
-	 *         except for the first letters after underscores in str
-	 */
 	private static String constToCamelCase(final String str, final boolean first2UpperCase) {
 		Assertion.check()
 				.isNotNull(str)
@@ -147,32 +115,19 @@ public final class StringUtil {
 	}
 
 	/**
-	 * Digits are treated as uppercase letters.
-	 * XxxYyyZzz or xxxYyyZzz -> XXX_YYY_ZZZ
-	 * XxxYZzz or xxxYZzz -> XXX_Y_ZZZ
-	 * Xxx123 -->XXX_123
-	 * XxxYzw123 --> (forbidden)
-	 * Xxx123Y --> XXX_123_Y.
-	 * Xxx123y --> XXX_123Y.
-	 *
-	 * @param str the string to transform
-	 * @return Constant case string (inverse of caseTransform)
+	 * Converts XxxYyyZzz or xxxYyyZzz to XXX_YYY_ZZZ. A group of digits starts a new word, as an upper-case letter does.
+	 * Examples:
+	 *   XxxYZzz gives XXX_Y_ZZZ
+	 *   Xxx123 gives XXX_123
+	 *   Xxx123Y gives XXX_123_Y
+	 *   Xxx123y gives XXX_123Y
 	 */
 	public static String camelToConstCase(final String str) {
 		return camelToConstCase(str, false);
 	}
 
 	/**
-	 * Digits are treated as uppercase letters.
-	 * XxxYyyZzz or xxxYyyZzz -> xxx_yyy_zzz
-	 * XxxYZzz or xxxYZzz -> xxx_y_zzz
-	 * Xxx123 -->xxx_123
-	 * XxxYzw123 --> (forbidden)
-	 * Xxx123Y --> xxx_123_y.
-	 * Xxx123y --> xxx_123y.
-	 *
-	 * @param str the string to transform
-	 * @return Snake case string (inverse of caseTransform)
+	 * Converts XxxYyyZzz or xxxYyyZzz to xxx_yyy_zzz, with the rules of {@link #camelToConstCase(String)}.
 	 */
 	public static String camelToSnakeCase(final String str) {
 		return camelToConstCase(str, true);
@@ -208,45 +163,30 @@ public final class StringUtil {
 	}
 
 	/**
-	 * Tests if a string is in UpperCamelCase.
-	 *
-	 * @param testString string to test
-	 * @return boolean
+	 * Returns true when the string starts with an upper-case letter, and has only ASCII letters and digits.
 	 */
 	public static boolean isUpperCamelCase(final String testString) {
 		return UPPER_CAMEL_CASE_PATTERN.matcher(testString).matches();
 	}
 
 	/**
-	 * Tests if a string is in lowerCamelCase.
-	 *
-	 * @param testString string to test
-	 * @return boolean
+	 * Returns true when the string starts with a lower-case letter, and has only ASCII letters and digits.
 	 */
 	public static boolean isLowerCamelCase(final String testString) {
 		return LOWER_CAMEL_CASE_PATTERN.matcher(testString).matches();
 	}
 
 	/**
-	 * Tests if a character is a simple letter (lowercase or uppercase, no accent)
-	 * or a digit.
-	 *
-	 * @param c character
-	 * @return boolean
+	 * Returns true only for a-z, A-Z and 0-9: a letter with an accent gives false.
 	 */
 	public static boolean isSimpleLetterOrDigit(final char c) {
 		return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9';
 	}
 
 	/**
-	 * Replaces all occurrences of a pattern within a string with another.
-	 * Replacement is forward-only, not recursive.
-	 * Note: for char replacement, String.replace(char old, char new) is more efficient.
+	 * Replaces each occurrence of oldStr, from left to right. The method does not search the new text again.
 	 *
-	 * @param str String
-	 * @param oldStr String to replace
-	 * @param newStr Replacement string
-	 * @return Replaced string
+	 * @param oldStr must not be empty
 	 */
 	public static String replace(final String str, final String oldStr, final String newStr) {
 		Assertion.check()
@@ -259,13 +199,9 @@ public final class StringUtil {
 	}
 
 	/**
-	 * Replaces all occurrences of a pattern within a StringBuilder with another.
-	 * Replacement is forward-only, not recursive.
-	 * The StringBuilder is modified in place, hence no return value.
+	 * Replaces each occurrence of oldStr in the StringBuilder itself, from left to right. The method does not search the new text again.
 	 *
-	 * @param str StringBuilder
-	 * @param oldStr String to replace
-	 * @param newStr Replacement string
+	 * @param oldStr must not be empty
 	 */
 	public static void replace(final StringBuilder str, final String oldStr, final String newStr) {
 		Assertion.check()
@@ -282,12 +218,12 @@ public final class StringUtil {
 	}
 
 	/**
-	 * Merges a string with parameters using MessageFormat.
-	 * Characters { } are forbidden unless escaped with \\.
-	 *
-	 * @param msg String in MessageFormat format
-	 * @param params message parameters
-	 * @return Merged string
+	 * Formats the message with {@link MessageFormat}: {0} takes the first argument, {1} the second.
+	 * - with no argument, the method returns the message as it is
+	 * - ' and '' both give one quote: a quote is not an escape character, as it is in MessageFormat
+	 * - a brace that is not part of an argument is written \{ or \}
+	 * - {{ and }} stay as they are
+	 * - a number argument uses the number format of the locale of the JVM: 1234 can give 1,234
 	 */
 	public static String format(final String msg, final Object... params) {
 		Assertion.check().isNotNull(msg);
@@ -296,16 +232,16 @@ public final class StringUtil {
 			return msg;
 		}
 
-		//Readable placeholders for escaped braces.
-		//Using '{' + '}' (MessageFormat quoting) breaks when braces are adjacent:
-		//e.g. \{\} → '{' + '}' → the closing quote of '{' ends the sequence,
-		//and the opening quote of '}' starts a new one → MessageFormat outputs {' instead of {}.
-		//We therefore use textual tokens without quotes, restored after MessageFormat processing.
+		//Text tokens replace the escaped braces, and come back after MessageFormat.
+		//The quotes of MessageFormat ('{' and '}') fail when two braces are side by side:
+		//for example \{\} gives '{''}', and MessageFormat reads the two quotes in the middle as one quote character.
+		//The result is then wrong.
+		//Text tokens with no quote do not have this problem.
 		final String PL_LB = "<VBRACEOPEN/>";
 		final String PL_RB = "<VBRACECLOSE/>";
 		final StringBuilder newMsg = new StringBuilder(msg);
 
-		//Handle quotes
+		//a quote is a plain character: '' and ' both give one quote
 		replace(newMsg, "''", "'");
 		replace(newMsg, "'", "''");
 

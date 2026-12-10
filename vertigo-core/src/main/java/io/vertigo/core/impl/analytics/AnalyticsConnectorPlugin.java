@@ -23,28 +23,17 @@ import io.vertigo.core.analytics.trace.TraceSpan;
 import io.vertigo.core.node.component.Plugin;
 
 /**
- * Process connector.
- * Messages are composed of processes and sent; a consumer will handle them.
+ * A connector: it sends the spans, the metrics and the health checks to a destination, for example a log or a socket.
  *
  * @author pchretien, npiedeloup
- * @version $Id: NetPlugin.java,v 1.1 2012/03/22 18:20:57 pchretien Exp $
  */
 public interface AnalyticsConnectorPlugin extends Plugin {
 	/**
-	 * Adds a span to a connector which acts as a consumer.
-	 * @param span the span
+	 * Each child span comes inside its parent span, never alone.
 	 */
 	void add(TraceSpan span);
 
-	/**
-	 * Adds a metric to a connector which acts as a consumer.
-	 * @param metric the metric
-	 */
 	void add(Metric metric);
 
-	/**
-	 * Adds a healthCheck to a connector which acts as a consumer.
-	 * @param healthCheck the healthCheck
-	 */
 	void add(HealthCheck healthCheck);
 }

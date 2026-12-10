@@ -20,19 +20,15 @@ package io.vertigo.core.locale;
 import java.io.Serializable;
 
 /**
- * Key for an externalized message.
- * 
- * This interface represents a key used to identify an externalized message.
- * It is typically used to look up messages in a resource bundle.
- * 
+ * Identifies a message in the dictionary of each locale.
+ * - an enum usually implements it: Enum.name() then gives the key
+ *
  * @author pchretien, npiedeloup
  */
 public interface LocaleMessageKey extends Serializable {
 
 	/**
-	 * Retrieves the name of the key.
-	 * 
-	 * @return The name of the key.
+	 * The key of the message in the resource bundle.
 	 */
 	String name();
 }

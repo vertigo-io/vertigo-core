@@ -26,9 +26,13 @@ import io.vertigo.core.lang.json.JsonExclude;
 import io.vertigo.core.node.component.AspectPlugin;
 
 /**
- * This Class defines the properties of ComponentSpace and DefinitionSpace.
- * That's to say : how to boot the modules of Vertigo.
+ * The config of the boot: the node registers these components first, before the components of the modules.
+ *
  * @author pchretien
+ *
+ * @param logConfigOpt the log4j config: when it is empty, the node does not change the log config
+ * @param aspectPlugin the AOP engine that wraps a component with its aspects
+ * @param isVerbose true to print the config when the node starts
  */
 public record BootConfig(
 		Optional<LogConfig> logConfigOpt,
@@ -48,16 +52,12 @@ public record BootConfig(
 		pluginConfigs = List.copyOf(pluginConfigs);
 	}
 
-	/**
-	 * Static method factory for NodeConfigBuilder
-	 * @return NodeConfigBuilder
-	 */
 	public static BootConfigBuilder builder() {
 		return new BootConfigBuilder();
 	}
 
 	/**
-	 * @return the list of component-configs
+	 * Gives the components and plugins of the boot, each with its id.
 	 */
 	public List<CoreComponentConfig> coreComponentConfigs() {
 		return new ListBuilder<CoreComponentConfig>()

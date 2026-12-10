@@ -25,14 +25,9 @@ import io.vertigo.core.node.definition.AbstractDefinition;
 import io.vertigo.core.node.definition.DefinitionPrefix;
 
 /**
- * Represents the definition of a daemon.
+ * Tells the {@link io.vertigo.core.daemon.DaemonManager} which daemon to run, and how often.
  *
- * This class provides information and configuration for a specific daemon.
- *
- * @author: mlaroche, pchretien, npiedeloup
- *
- * @see io.vertigo.core.daemon.Daemon
- * @see io.vertigo.core.node.definition.AbstractDefinition
+ * @author mlaroche, pchretien, npiedeloup
  */
 @DefinitionPrefix(DaemonDefinition.PREFIX)
 public final class DaemonDefinition extends AbstractDefinition<DaemonDefinition> {
@@ -43,11 +38,10 @@ public final class DaemonDefinition extends AbstractDefinition<DaemonDefinition>
 	private final boolean analytics;
 
 	/**
-	 * Constructs a DaemonDefinition with the specified name, daemon supplier, and execution period.
-	 *
-	 * @param name the name of the daemon
-	 * @param daemonSupplier the supplier providing instances of the daemon
-	 * @param periodInSeconds the execution period of the daemon in seconds
+	 * @param name the name starts with {@link #PREFIX}, then an uppercase letter, as in DmnPurgeTempFile
+	 * @param daemonSupplier with analytics, the node calls it at each run. Without analytics, the node calls it only once.
+	 * @param periodInSeconds the delay between the end of a run and the start of the next run, greater than 0
+	 * @param analytics when true, the {@link io.vertigo.core.analytics.AnalyticsManager} traces each run
 	 */
 	public DaemonDefinition(final String name, final Supplier<Daemon> daemonSupplier, final int periodInSeconds, final boolean analytics) {
 		super(name);
@@ -61,33 +55,21 @@ public final class DaemonDefinition extends AbstractDefinition<DaemonDefinition>
 		this.analytics = analytics;
 	}
 
+	/**
+	 * Same as the main constructor, with analytics on.
+	 */
 	public DaemonDefinition(final String name, final Supplier<Daemon> daemonSupplier, final int periodInSeconds) {
 		this(name, daemonSupplier, periodInSeconds, true);
 	}
 
-	/**
-	 * Gets the execution period of the daemon in seconds.
-	 *
-	 * @return the execution period in seconds
-	 */
 	public int getPeriodInSeconds() {
 		return periodInSeconds;
 	}
 
-	/**
-	 * Gets the supplier providing instances of the daemon.
-	 *
-	 * @return the daemon supplier
-	 */
 	public Supplier<Daemon> getDaemonSupplier() {
 		return daemonSupplier;
 	}
 
-	/**
-	 * Indicates whether analytics is enabled for this daemon.
-	 *
-	 * @return true if analytics is enabled, false otherwise
-	 */
 	public boolean isAnalytics() {
 		return analytics;
 	}

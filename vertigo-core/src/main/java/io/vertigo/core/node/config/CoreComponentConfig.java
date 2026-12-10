@@ -32,14 +32,9 @@ import io.vertigo.core.node.component.Plugin;
 import io.vertigo.core.param.Param;
 
 /**
- * The componentconfig class defines the configuration of a component.
- *
- * A component is defined by
- *  - an id.
- *  - proxy or pure component -no proxy-
- *  - an implementation class (empty if proxy, required if not proxy)
- *  - an optional api class. (required if proxy)
- *  - a map of params
+ * The config that the node uses to create and register a component of any kind, with its id.
+ * - an amplifier has an api and no impl
+ * - a component, a plugin or a connector has an impl
  *
  * @author npiedeloup, pchretien
  */
@@ -78,12 +73,6 @@ public final class CoreComponentConfig {
 		return new CoreComponentConfig(Type.CONNECTOR, id, apiClassOpt, implClassOpt, params);
 	}
 
-	/**
-	 * Constructor.
-	 * @param apiClassOpt api of the component
-	 * @param implClass impl class of the component
-	 * @param params params
-	 */
 	private CoreComponentConfig(
 			final Type type,
 			final String id,
@@ -147,7 +136,7 @@ public final class CoreComponentConfig {
 	}
 
 	/**
-	 * @return impl class of the component
+	 * Throws a NoSuchElementException for an amplifier, because an amplifier has no impl.
 	 */
 	public Class<? extends CoreComponent> getImplClass() {
 		return implClassOpt
@@ -155,50 +144,32 @@ public final class CoreComponentConfig {
 	}
 
 	/**
-	 * @return api of the component
+	 * @return empty for a plugin, a connector, or a component without api
 	 */
 	public Optional<Class<? extends CoreComponent>> getApiClass() {
 		return apiClassOpt;
 	}
 
-	/**
-	 * @return id of the component
-	 */
 	public String getId() {
 		return id;
 	}
 
-	/*
-	 * Return type of the Core Component
-	 */
 	public Type getType() {
 		return type;
 	}
 
-	/**
-	 * @return if the component is an amplifier
-	 */
 	public boolean isAmplifier() {
 		return type == Type.AMPLIFIER;
 	}
 
-	/**
-	 * @return if the component is a plugin
-	 */
 	public boolean isPlugin() {
 		return type == Type.PLUGIN;
 	}
 
-	/**
-	 * @return if the component is a connector
-	 */
 	public boolean isConnector() {
 		return type == Type.CONNECTOR;
 	}
 
-	/**
-	 * @return params
-	 */
 	public Map<String, String> getParams() {
 		return params;
 	}

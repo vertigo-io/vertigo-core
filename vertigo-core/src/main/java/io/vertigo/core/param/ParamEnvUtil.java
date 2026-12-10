@@ -23,28 +23,24 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.Node;
 
 /**
- * Utility class for retrieving parameters from the environment or system.
- * Can be used everywhere the ParamManager has not been loaded yet.
+ * Resolves the param values of the form "${name}" or "${name!default}", also before the ParamManager exists.
  *
- * @author: npiedeloup
+ * @author npiedeloup
  */
 public final class ParamEnvUtil {
 
-	/**
-	 * Private constructor to prevent instantiation of the utility class.
-	 */
 	private ParamEnvUtil() {
 		//Empty for utility class
 	}
 
 	/**
-	 * Retrieves a parameter based on the specified name, value, and an optional ParamManager.
+	 * Resolves a value "${name}" or "${name!default}", and keeps any other value as it is.
+	 * - with a ParamManager, the ParamManager gives the value of name
+	 * - without a ParamManager, the system properties, then the environment variables give it
+	 * - when no source gives a value, the default applies
 	 *
-	 * @param paramName The name of the parameter
-	 * @param paramValue The value of the parameter
-	 * @param paramManagerOpt An optional ParamManager
-	 * @return An Optional containing the retrieved Param, if available
-	 * @throws IllegalArgumentException If the parameter is not found in either the ParamManager or the system and environment
+	 * @param paramManagerOpt when empty, the ParamManager of the node is used, if the node has one
+	 * @return empty when no source gives a value and there is no default
 	 */
 	public static Optional<Param> getParam(final String paramName, final String paramValue, final Optional<ParamManager> paramManagerOpt) {
 		Assertion.check()
@@ -72,13 +68,6 @@ public final class ParamEnvUtil {
 		return Optional.of(Param.of(paramName, paramValue));
 	}
 
-	/**
-	 * Retrieves an optional system or environment parameter based on the specified parameter name.
-	 *
-	 * @param paramName The name of the parameter
-	 * @param property The property associated with the parameter
-	 * @return An Optional containing the retrieved Param, if available
-	 */
 	private static Optional<Param> getOptionalSysEnvParam(final String paramName, final String property) {
 		Assertion.check()
 				.isNotBlank(paramName)

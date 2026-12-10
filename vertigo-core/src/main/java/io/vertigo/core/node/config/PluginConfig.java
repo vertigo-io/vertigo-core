@@ -24,23 +24,13 @@ import io.vertigo.core.node.component.Plugin;
 import io.vertigo.core.param.Param;
 
 /**
- * This class defines the configuration of a plugin.
- *
- * A plugin is defined by
- *  - an api (an interface that extends Plugin ) 
- *  - an implementation class of the api
- *  - a map of params
- *
- * Several plugins may have the same type.
- *  - for example : a metaDataExtractor plugin has many implementations to deal with all the formats
- * The same plugin can be used many times with distincts params
- *  - for example : a plugin to listen on a specific channel will be used with many params (as many as channels)
+ * - many plugins can share the same api, for example one plugin for each file format
+ * - the same impl can appear many times with other params, for example one plugin for each channel
+ * - a component of the same module must inject the plugin, else the node does not start
  *
  * @author npiedeloup, pchretien
- * 
- * @param apiClass api of the plugin
- * @param implClass the impl class of the plugin
- * @param params the params
+ *
+ * @param apiClass an interface that extends Plugin: it gives the id of the plugin
  */
 public record PluginConfig(
 		Class<? extends Plugin> apiClass,

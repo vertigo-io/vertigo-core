@@ -27,15 +27,15 @@ import java.util.Set;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Reactor.
- * - adds components in any order with their id, their class
- * - adds ids for components that are already existing.
- * - then 'proceed' and you obtain an ORDERED list of components, taking account of their dependencies.
+ * Sorts the components in the order of their dependencies: each component comes after the components that it needs.
+ * - add the components in any order, with their id and their impl class
+ * - add the ids of the components that already exist as parents
+ * - an id can be added only once
  *
  * @author pchretien
  */
 public final class DIReactor {
-	//Map of components and their parents
+	// The ids of all the components, parents included
 	private final Set<String> allComponentInfos = new HashSet<>();
 	private final List<DIComponentInfo> diComponentInfos = new ArrayList<>();
 	private final Set<String> parentComponentInfos = new HashSet<>();
@@ -47,12 +47,6 @@ public final class DIReactor {
 		}
 	}
 
-	/**
-	 * Adds a component
-	 * @param id ID f the component
-	 * @param implClass Impl class of the component
-	 * @return this reactor
-	 */
 	public DIReactor addComponent(final String id, final Class<?> implClass) {
 		Assertion.check()
 				.isNotBlank(id)
@@ -62,12 +56,7 @@ public final class DIReactor {
 	}
 
 	/**
-	 *
-	 * Adds a component
-	 * @param id ID f the component
-	 * @param implClass Impl class of the component
-	 * @param params List of ID of all local params - which will be automatically injected-
-	 * @return this reactor
+	 * @param params the names of the local params: the reactor does not count them as dependencies
 	 */
 	public DIReactor addComponent(final String id, final Class<?> implClass, final Set<String> params) {
 		Assertion.check()
@@ -83,10 +72,7 @@ public final class DIReactor {
 	}
 
 	/**
-	 * Adds a component identified by its ID.
-	 * This component is ready to be injected in other components (and it does not need to be resolved).
-	 * @param id ID of the component
-	 * @return this reactor
+	 * Adds the id of a component that already exists, so the other components can depend on it.
 	 */
 	public DIReactor addParent(final String id) {
 		Assertion.check().isNotBlank(id);
@@ -98,17 +84,17 @@ public final class DIReactor {
 	}
 
 	/**
-	 * Process the 'digital' reaction in a way to obtain an ordered list of components, taking account of their dependencies.
-	 * @return Ordered list of component's Ids.
+	 * Fails when a required dependency is missing, or when the dependencies make a cycle.
+	 *
+	 * @return the ids of the added components, in the order of their dependencies. The parents are not in the list.
 	 */
 	public List<String> proceed() {
 		//-----
-		//1. Check that all components defined by their ids exist
+		//1. Check that each required dependency exists
 		final StringBuilder missing = new StringBuilder();
 		for (final DIComponentInfo componentInfo : diComponentInfos) {
 			for (final DIDependency dependency : componentInfo.dependencies()) {
-				//If a reference is required
-				//and it is absent, then it is missing!
+				// A required dependency with an unknown id is missing.
 				if (dependency.isRequired() && !allComponentInfos.contains(dependency.getName())) {
 					missing.append(dependency).append(" (referenced by ").append(componentInfo).append("), ");
 				}
@@ -118,42 +104,40 @@ public final class DIReactor {
 			throw new DIException("Components or params not found :" + missing.toString() + "\n\tLoaded components/params : " + diComponentInfos);
 		}
 		//-----
-		//2. Resolve dependencies
+		//2. Sort the components
 		final List<DIComponentInfo> unsorted = new ArrayList<>(diComponentInfos);
-		//Dependency levels of components
+		// The ids of the sorted components
 		final List<String> sorted = new ArrayList<>();
 
-		//By default, all parents are considered already sorted.
-		//We will sort the new components.
+		// The parents count as sorted.
+		// The loop sorts the new components.
 		while (!unsorted.isEmpty()) {
 			final int countSorted = sorted.size();
 			for (final Iterator<DIComponentInfo> iterator = unsorted.iterator(); iterator.hasNext();) {
 				final DIComponentInfo componentInfo = iterator.next();
 				final boolean solved = isSolved(componentInfo, parentComponentInfos, allComponentInfos, sorted);
 				if (solved) {
-					//The component is resolved
-					// - Add its key to the list of resolved component keys
-					// - Remove it from the list of components to resolve
+					// All the dependencies of the component are sorted:
+					// - add its id to the sorted ids
+					// - remove it from the unsorted components
 					sorted.add(componentInfo.id());
 					iterator.remove();
 				}
 			}
-			// If no progress was made during an iteration, there is a cyclic dependency
+			// If a pass sorts no component, there is a cycle.
 			if (countSorted == sorted.size()) {
-				// Cyclic dependency detected!
+				// A cycle exists.
 				throw new DIException("Dependencies can't be solved on components (maybe a cyclic dependency) :" + unsorted);
 			}
 		}
 		//-----
-		//3. Expose a list of ids, not the componentInfos
+		//3. Give the ids, not the DIComponentInfo objects
 		return Collections.unmodifiableList(sorted);
 
 	}
 
 	private static boolean isSolved(final DIComponentInfo componentInfo, final Set<String> parentComponentInfos, final Set<String> allComponentInfos, final List<String> sorted) {
-		//A component is resolved when
-		// all required dependencies are already resolved
-		// and all optional dependencies are resolved (if present)
+		// A component is sorted when each of its dependencies is sorted.
 		for (final DIDependency dependency : componentInfo.dependencies()) {
 			if (!isSolved(dependency, parentComponentInfos, allComponentInfos, sorted)) {
 				return false;
@@ -163,24 +147,23 @@ public final class DIReactor {
 	}
 
 	private static boolean isSolved(final DIDependency dependency, final Set<String> parentComponentInfos, final Set<String> allComponentInfos, final List<String> sorted) {
-		//A dependency is resolved when all related ids are resolved.
-		//If the dependency is already resolved, move on to the next one.
+		// A dependency is sorted when each id that it targets is sorted, or is a parent.
 
 		if (dependency.isRequired()) {
 			return parentComponentInfos.contains(dependency.getName()) || sorted.contains(dependency.getName());
 		} else if (dependency.isOptional()) {
-			//If the object is in the list, then it must be resolved.
+			// When the id exists, it must be sorted.
 			if (allComponentInfos.contains(dependency.getName())) {
 				return sorted.contains(dependency.getName()) || parentComponentInfos.contains(dependency.getName());
 			}
-			//Otherwise, since it is optional, it's ok.
+			// Otherwise, the Optional stays empty: there is nothing to wait for.
 			return true;
 		} else if (dependency.isList()) {
-			//If the object is in the list, then it must be resolved.
+			// Each matching id must be sorted.
 			for (final String id : allComponentInfos) {
 				final boolean match = id.equals(dependency.getName()) || id.startsWith(dependency.getName() + '#');
 				if (match && !sorted.contains(id) && !parentComponentInfos.contains(id)) {
-					//The object id is part of the list
+					// This id is not sorted yet.
 					return false;
 				}
 			}

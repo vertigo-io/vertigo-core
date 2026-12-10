@@ -27,29 +27,20 @@ import io.vertigo.core.node.Node;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * A Text that can be externalized in a resource file,
- * based on the application's configuration settings.
- * If the label is not found, the display is
+ * A message text: a message key or a default message, with the arguments of the message.
+ * - the text reads its message in the current locale each time the client displays it
+ * - the message of the dictionary has priority over the default message
  *
  * @author npiedeloup, pchretien
  */
 public final class LocaleMessageText implements Serializable {
 	private static final long serialVersionUID = 4723023230514051954L;
-	/** Key of the label in the dictionary. */
+	// null when the text has only a default message
 	private final LocaleMessageKey key;
-	/** Unformatted label. */
+	// null when the text has only a message key
 	private final String defaultMsg;
-	/** Parameters allowing to format the label. */
 	private final Serializable[] params;
 
-	/**
-	 * Constructor.
-	 * The key and/or default message must be non-null.
-	 *
-	 * @param defaultMsg Default message (unformatted) of the resource
-	 * @param key Key of the resource
-	 * @param params Parameters of the resource
-	 */
 	private LocaleMessageText(final String defaultMsg, final LocaleMessageKey key, final Serializable... params) {
 		Assertion.check()
 				.isNotNull(params)
@@ -61,10 +52,9 @@ public final class LocaleMessageText implements Serializable {
 	}
 
 	/**
-	 * Static Builder of a messageText by its key.
+	 * The text takes its message from the dictionary of the current locale.
 	 *
-	 * @param key Key of the resource
-	 * @return the messageText
+	 * @param params the arguments of the placeholders {0}, {1}... of the message
 	 */
 	public static LocaleMessageText of(final LocaleMessageKey key, final Serializable... params) {
 		Assertion.check().isNotNull(key, "the message key is required");
@@ -73,10 +63,10 @@ public final class LocaleMessageText implements Serializable {
 	}
 
 	/**
-	 * Static Builder of a messageText by its default message.
+	 * The text has no message key: no dictionary changes the message.
 	 *
-	 * @param msg Default message (unformatted) of the resource
-	 * @return the messageText
+	 * @param msg the message without format
+	 * @param params the arguments of the placeholders {0}, {1}... of the message
 	 */
 	public static LocaleMessageText of(final String msg, final Serializable... params) {
 		Assertion.check().isNotBlank(msg, "the message is required");
@@ -85,10 +75,10 @@ public final class LocaleMessageText implements Serializable {
 	}
 
 	/**
-	 * Static Builder of a messageText by its default message.
+	 * The text uses the default message when the dictionary has no message for the key.
 	 *
-	 * @param defaultMsg Default message (unformatted) of the resource
-	 * @return the messageText
+	 * @param defaultMsg the message without format
+	 * @param params the arguments of the placeholders {0}, {1}... of the message
 	 */
 	public static LocaleMessageText ofDefaultMsg(final String defaultMsg, final LocaleMessageKey key, final Serializable... params) {
 		Assertion.check()
@@ -98,41 +88,37 @@ public final class LocaleMessageText implements Serializable {
 		return new LocaleMessageText(defaultMsg, key, params);
 	}
 
-	/**
-	 * @return parameters of the message
-	 */
 	private Object[] getParams() {
 		return params;
 	}
 
 	/**
-	 * Format message with parameters.
-	 * No exception thrown!!
+	 * An error of the LocaleManager does not throw: the default message is used instead.
 	 *
-	 * @return Formatted message, if exists.
+	 * @return the message with its arguments, or empty when there is no message and no default message
 	 */
 	public Optional<String> getDisplayOpt() {
 		String msg = null;
 		if (key != null) {
-			// Only search the dictionary (managed by localeManager) if there is a key.
+			// search the dictionary only when there is a key
 			try {
-				// It is necessary that LocaleManager is registered.
-				// If no user is present, the first declared language is taken.
+				// the LocaleManager must be registered
+				// without a current user, the LocaleManager gives the default locale
 				final var localeManager = getLocaleManager();
 				final Locale locale = localeManager.getCurrentLocale();
 				msg = localeManager.getMessage(key, locale);
 			} catch (final Exception e) {
-				// If LocaleManager is not registered or generates an exception
-				// then msg remains null and we retrieve the default message if it exists.
+				// no LocaleManager, or an error of the LocaleManager:
+				// msg stays null, and the default message is used if there is one
 			}
 		}
 
-		// If no key is found, we search for the default message.
+		// no message for the key: use the default message
 		if (msg == null) {
 			msg = defaultMsg;
 		}
 		if (msg != null) {
-			// We always pass through StringUtil.format to unify.
+			// always call StringUtil.format, with or without arguments
 			return Optional.of(StringUtil.format(msg, getParams()));
 		}
 
@@ -140,18 +126,10 @@ public final class LocaleMessageText implements Serializable {
 	}
 
 	/**
-	 * Format message with parameters.
-	 * If nothing is found, return a "panic message" displaying what is missing.
-	 * No exception thrown!!
-	 *
-	 * @return Formatted message.
+	 * An error of the LocaleManager does not throw.
+	 * When there is no message, the text is a panic message that shows the language and the message key.
 	 */
 	public String getDisplay() {
-		/*
-		 * This method must always return a message.
-		 * If LocaleManager is not registered or generates an exception
-		 * then we return the key of the message.
-		 */
 		return getDisplayOpt().orElseGet(() -> getPanicMessage());
 	}
 
@@ -160,7 +138,7 @@ public final class LocaleMessageText implements Serializable {
 		try {
 			locale = getLocaleManager().getCurrentLocale();
 		} catch (final Exception e) {
-			// nothing
+			// no LocaleManager: the panic message shows xx as the language
 		}
 		return new StringBuilder()
 				.append("<<")
@@ -171,7 +149,6 @@ public final class LocaleMessageText implements Serializable {
 				.toString();
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public String toString() {
 		return getPanicMessage();

@@ -23,8 +23,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks a method to be a client by a simple annotation
- * This method can only be used on method
+ * Marks an annotation as the annotation of an amplifier method.
+ * - the marked annotation goes on a method of an amplifier, or on its interface
+ *
  * @author pchretien
  */
 @Target({ ElementType.ANNOTATION_TYPE })

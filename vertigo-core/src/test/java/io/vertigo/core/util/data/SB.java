@@ -19,9 +19,6 @@ package io.vertigo.core.util.data;
 
 import io.vertigo.core.node.component.Component;
 
-/**
- * @author mlaroche
- */
 public interface SB extends Component {
 
 	void doSomething();

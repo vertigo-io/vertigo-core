@@ -29,9 +29,9 @@ import io.vertigo.core.lang.ListBuilder;
 import io.vertigo.core.util.ClassUtil;
 
 /**
- * Model of a component.
- * A component is defined by its external dependencies.
- * Dependencies on objects provided by params are not exposed (they are not needed for resolution).
+ * A component as the reactor sees it: its id, its impl class and its dependencies.
+ * - a dependency that a local param gives is not in the list
+ *
  * @author prahmoune, pchretien
  */
 record DIComponentInfo(
@@ -39,12 +39,6 @@ record DIComponentInfo(
 		Class<?> implClass,
 		Collection<DIDependency> dependencies) {
 
-	/**
-	 * Constructor.
-	 * @param id id
-	 * @param implClass class
-	 * @param params parameters
-	 */
 	DIComponentInfo(final String id, final Class<?> implClass, final Set<String> params) {
 		this(id, implClass, buildDependencies(implClass, params));
 		Assertion.check()
@@ -53,30 +47,23 @@ record DIComponentInfo(
 				.isNotNull(params);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public String toString() {
-		//Used to display error messages during DI resolution
+		// Used in the error messages of the reactor
 		return id + "<" + implClass.getSimpleName() + ">";
 	}
 
-	/*
-	 * Build Dependencies
-	 */
 	private static Collection<DIDependency> buildDependencies(final Class<?> implClass, final Set<String> params) {
 		final ListBuilder<DIDependency> dependenciesBuilder = new ListBuilder<>();
-		//Parameters are assumed to be known and are therefore not part of the dependency analysis
+		// The local params are known, so the dependency analysis ignores them.
 		populateConstructorDependencies(dependenciesBuilder, implClass, params);
 		populateFieldDependencies(dependenciesBuilder, implClass, params);
 		return dependenciesBuilder.unmodifiable().build();
 	}
 
-	/**
-	 * Dependencies on constructor.
-	 */
 	private static void populateConstructorDependencies(final ListBuilder<DIDependency> dependenciesBuilder, final Class<?> implClass, final Set<String> params) {
 		final Constructor<?> constructor = DIAnnotationUtil.findInjectableConstructor(implClass);
-		//Build the list of its dependencies.
+		// Build the list of its dependencies.
 		for (int i = 0; i < constructor.getParameterTypes().length; i++) {
 			final DIDependency dependency = new DIDependency(constructor, i);
 			if (!params.contains(dependency.getName())) {
@@ -85,13 +72,10 @@ record DIComponentInfo(
 		}
 	}
 
-	/**
-	 * Dependencies on each field
-	 */
 	private static void populateFieldDependencies(final ListBuilder<DIDependency> dependenciesBuilder, final Class<?> implClass, final Set<String> params) {
 		final Collection<Field> fields = ClassUtil.getAllFields(implClass, Inject.class);
 		for (final Field field : fields) {
-			//Build dependency from field with allowed options.
+			// Build the dependency of the field.
 			final DIDependency dependency = new DIDependency(field);
 			if (!params.contains(dependency.getName())) {
 				dependenciesBuilder.add(dependency);

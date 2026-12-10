@@ -20,8 +20,7 @@ package io.vertigo.core.node.component.di.data;
 import jakarta.inject.Inject;
 
 /**
- * This class has an object annotated with @Inject
- * which is already defined. This must throw an exception
+ * The field a has @Inject and already has a value. The injector must throw an exception.
  */
 public final class B2 {
 	@Inject

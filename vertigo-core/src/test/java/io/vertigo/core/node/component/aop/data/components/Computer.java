@@ -19,9 +19,6 @@ package io.vertigo.core.node.component.aop.data.components;
 
 import io.vertigo.core.node.component.Component;
 
-/**
- * @author prahmoune
- */
 public interface Computer extends Component {
 	int sum(int i, int j);
 

@@ -21,9 +21,6 @@ import io.vertigo.core.node.component.Component;
 import io.vertigo.core.node.component.aop.data.aspects.OneMore;
 import io.vertigo.core.node.component.aop.data.aspects.TenMore;
 
-/**
- * @author pchretien
- */
 @OneMore
 public class F implements Component {
 	public int getValue(final int value) {

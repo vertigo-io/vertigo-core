@@ -24,16 +24,11 @@ import io.vertigo.core.node.component.Amplifier;
 import io.vertigo.core.param.Param;
 
 /**
- * This class defines the configuration of an amplifier.
- *
- * A amplifier is defined by
- *  - an api interface 
- *  - a map of params
+ * - an amplifier has an api and no impl: the node creates a proxy of the api
+ * - the id of the amplifier comes from its api
+ * - the node does not give the params to the amplifier
  *
  * @author pchretien
- * 
- * @param apiClass the api class of the amplifier
- * @param params the params
  */
 public record AmplifierConfig(
 		Class<? extends Amplifier> apiClass,

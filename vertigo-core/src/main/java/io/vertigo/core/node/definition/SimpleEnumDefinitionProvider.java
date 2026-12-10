@@ -23,18 +23,12 @@ import java.util.List;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Provides a list of definitions through an enum.
+ * A {@link DefinitionProvider} that gives one definition for each constant of an enum, in the order of the constants.
  *
  * @author skerdudou
  */
 public interface SimpleEnumDefinitionProvider<D extends Definition> extends DefinitionProvider {
 
-	/**
-	 * Return a list of definitions with a set of already known definitions
-	 *
-	 * @param definitionSpace the actual definitionSpace
-	 * @return the list of new definition to register
-	 */
 	@Override
 	default List<DefinitionSupplier> get(final DefinitionSpace definitionSpace) {
 		Assertion.check().isNotNull(definitionSpace);

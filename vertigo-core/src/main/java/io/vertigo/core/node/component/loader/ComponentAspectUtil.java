@@ -31,12 +31,11 @@ import io.vertigo.core.node.component.aspect.Aspect;
 import io.vertigo.core.node.component.aspect.AspectAnnotation;
 
 /**
- * Utility class for injecting interceptors on execution join points defined by aspects.
- * The list of interceptors is built beforehand.
- *
- * Join points are defined by annotations placed on:
- *  - classes,
- *  - methods.
+ * Finds the aspects of each public method of a component, from the annotations that carry {@link AspectAnnotation}.
+ * - an annotation on a method applies to this method
+ * - an annotation on the class applies to each method, except the methods of Object
+ * - the aspects of the method come before the aspects of the class
+ * - an annotation with no registered aspect makes the call fail
  *
  * @author pchretien
  */
@@ -46,10 +45,7 @@ final class ComponentAspectUtil {
 	}
 
 	/**
-	 * create all "join points" for a component.
-	 * Join points are identified by a method
-	 *
-	 * @return Map of aspects by method
+	 * @return the aspects of each method, in the order in which they run. A method with no aspect is not in the map.
 	 */
 	static Map<Method, List<Aspect>> createAspectsByMethod(
 			final Class<?> implClass,
@@ -58,31 +54,31 @@ final class ComponentAspectUtil {
 				.isNotNull(implClass)
 				.isNotNull(aspects);
 		//-----
-		//1 - Annotated class
+		//1 - The annotations of the class
 		final List<Aspect> classBasedInterceptors = Stream.of(implClass.getAnnotations())
-				//we consider class based annotations  : AspectAnnotation
+				// Keep the annotations that carry @AspectAnnotation
 				.filter(annotation -> annotation.annotationType().isAnnotationPresent(AspectAnnotation.class))
-				//for all this kind of AspectAnnotation we search THE corresponding aspect
+				// Find the aspect of each annotation
 				.map(annotation -> findAspect(annotation, aspects))
 				.toList();
 
-		//2 - Annotated methods
+		//2 - The annotations of each method
 		final Map<Method, List<Aspect>> joinPoints = new HashMap<>();
 		for (final Method method : implClass.getMethods()) {
 			final List<Aspect> methodBasedInterceptors = Stream.of(method.getAnnotations())
-					//we consider all methods annotated with AspectAnnotation
+					// Keep the annotations that carry @AspectAnnotation
 					.filter(annotation -> annotation.annotationType().isAnnotationPresent(AspectAnnotation.class))
-					//for all this kind of AspectAnnotation we search THE corresponding aspect
+					// Find the aspect of each annotation
 					.map(annotation -> findAspect(annotation, aspects))
 					.collect(Collectors.toList());
 
 			if (!classBasedInterceptors.isEmpty()
 					&& !Object.class.equals(method.getDeclaringClass())) {
-				//we add all class based interceptors on "no-object" methods
+				// Add the aspects of the class, except on the methods of Object
 				methodBasedInterceptors.addAll(classBasedInterceptors);
 			}
 			if (!methodBasedInterceptors.isEmpty()) {
-				//there is at least one aspect on this method
+				// The method has at least one aspect
 				joinPoints.put(method, methodBasedInterceptors);
 			}
 		}

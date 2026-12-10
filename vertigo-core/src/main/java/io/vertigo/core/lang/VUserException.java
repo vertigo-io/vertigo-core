@@ -23,14 +23,9 @@ import io.vertigo.core.locale.LocaleMessageKey;
 import io.vertigo.core.locale.LocaleMessageText;
 
 /**
- * Base exception for user-facing errors in Vertigo.
- * Features:
- * - Localized message support
- * - Parameter substitution
- * - Message key resolution
- * - Default message fallback
- * 
- * Used for errors that should be displayed to end users.
+ * An unchecked exception for an error that the end user sees, with a localized message.
+ * - getMessage() gives the text in the locale that is current when the exception is created
+ * - getMessageText() gives the message itself, with its key and its arguments
  *
  * @author fconstantin, pchretien
  */
@@ -38,39 +33,27 @@ public class VUserException extends RuntimeException {
 	private static final long serialVersionUID = 33066445931128456L;
 	private final LocaleMessageText messageText;
 
-	/**
-	 * Constructor.
-	 * @param messageText Exception message
-	 */
 	public VUserException(final LocaleMessageText messageText) {
-		// Use a method that doesn't throw exceptions
+		// getDisplay does not throw an exception, so the constructor cannot fail here
 		super(messageText.getDisplay());
-		// Re-enter the Exception API by passing the message
+		// keep the message text: getMessage() holds only its text in one locale
 		this.messageText = messageText;
 	}
 
 	/**
-	 * Constructor.
-	 * @param defaultMsg The default msg (required)
-	 * @param params List of params (optional)
+	 * The message has no key: it is the same in all locales.
 	 */
 	public VUserException(final String defaultMsg, final Serializable... params) {
 		this(LocaleMessageText.of(defaultMsg, params));
 	}
 
 	/**
-	 * Constructor.
-	 * @param key The msg key (required)
-	 * @param params List of params (optional)
+	 * The LocaleManager finds the message by its key, in the current locale.
 	 */
 	public VUserException(final LocaleMessageKey key, final Serializable... params) {
 		this(LocaleMessageText.of(key, params));
 	}
 
-	/**
-	 * Returns the externalized error message.
-	 * @return The localized message text
-	 */
 	public final LocaleMessageText getMessageText() {
 		return messageText;
 	}

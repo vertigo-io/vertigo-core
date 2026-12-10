@@ -26,8 +26,9 @@ import io.vertigo.core.daemon.Daemon;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Scheduled task wrapper for daemon execution.
- * Handles lifecycle events and cleanup between runs.
+ * Runs a daemon once and tells its listener.
+ * - an exception of the daemon does not stop the next runs
+ * - the task clears the ThreadLocal values of the thread after each run
  *
  * @author mlaroche, pchretien, npiedeloup
  */
@@ -37,12 +38,6 @@ final class DaemonTimerTask implements Runnable {
 	private final Daemon daemon;
 	private final DaemonListener daemonListener;
 
-	/**
-	 * Creates a new timer task for daemon execution.
-	 *
-	 * @param daemonListener Execution event listener
-	 * @param daemon Daemon to execute
-	 */
 	DaemonTimerTask(final DaemonListener daemonListener, final Daemon daemon) {
 		Assertion.check()
 				.isNotNull(daemonListener)
@@ -52,10 +47,9 @@ final class DaemonTimerTask implements Runnable {
 		this.daemonListener = daemonListener;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void run() {
-		try {//try catch needed to ensure execution aren't suppressed
+		try {//without this catch, an exception cancels all the next runs
 			daemonListener.onStart();
 			//---
 			daemon.run();
@@ -68,10 +62,7 @@ final class DaemonTimerTask implements Runnable {
 		}
 	}
 
-	/**
-	 * Cleans up thread-local variables after execution.
-	 * Prevents memory leaks in long-running daemon threads.
-	 */
+	// a thread of the pool runs many daemons: a ThreadLocal value must not leak into the next run
 	private static void clearAllThreadLocals() {
 		try {
 			final Field threadLocals = Thread.class.getDeclaredField("threadLocals");
@@ -81,7 +72,7 @@ final class DaemonTimerTask implements Runnable {
 			}
 		} catch (final Exception e) {
 			LOG.error("Can't fully clean TreadLocals, you may add --add-opens=java.base/java.lang=ALL-UNNAMED to your java cli", e);
-			//can't throw Assertion : task will be terminated; throw new AssertionError(e);
+			//do not throw: an exception here cancels the next runs; throw new AssertionError(e);
 		}
 	}
 }

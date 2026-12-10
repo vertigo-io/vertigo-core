@@ -30,28 +30,25 @@ import io.vertigo.core.lang.VSystemException;
 import io.vertigo.core.lang.WrappedException;
 
 /**
- * Utility methods for manipulating JavaBean properties (getter/setter) for all types of objects.
+ * Reads and writes a property of an object by its name, with the getter and the setter of the property.
+ *
+ * @author pchretien
  */
 public final class BeanUtil {
 	private static final int BEAN_INFOS_MAX_SIZE = 250;
 	private static final Map<Class<?>, BeanInfo> BEAN_INFOS = new ConcurrentHashMap<>();
 
-	/**
-	 * Constructor.
-	 */
 	private BeanUtil() {
 		// Private constructor to prevent instantiation
 	}
 
 	/**
-	* Returns the value of a bean property (e.g., "name" -> object.getName()).
-	* Dot notation is not allowed (e.g., "country.name").
-	*
-	* @param object the object containing the property
-	* @param propertyName the name of the property
-	* @return the value of the property
-	* @throws VSystemException if the getter method is not found
-	*/
+	 * Calls the getter, for example getName() for the property name.
+	 * For a record, calls the accessor with the same name, for example name().
+	 *
+	 * @param propertyName a simple name: the dot notation, as in country.name, is refused
+	 * @throws VSystemException when the class has no getter, or no accessor, for the property
+	 */
 	public static Object getValue(final Object object, final String propertyName) {
 		Assertion.check()
 				.isNotNull(object)
@@ -59,7 +56,7 @@ public final class BeanUtil {
 				.isTrue(propertyName.indexOf('.') == -1, "the dot notation is forbidden");
 		//-----
 		if (object.getClass().isRecord()) {
-			//record accessors don't follow the JavaBean convention (no 'get' prefix), java.beans.Introspector can't see them
+			//record accessors do not follow the JavaBean convention (no 'get' prefix), so java.beans.Introspector cannot see them
 			try {
 				return ClassUtil.invoke(object, object.getClass().getMethod(propertyName));
 			} catch (final NoSuchMethodException e) {
@@ -75,13 +72,11 @@ public final class BeanUtil {
 	}
 
 	/**
-	 * Sets the value of a bean property (e.g., "name" -> object.setName(value)).
-	 * Dot notation is not allowed (e.g., "country.name").
+	 * Calls the setter, for example setName(value) for the property name.
+	 * A record is refused, because it is immutable.
 	 *
-	 * @param object the object containing the property
-	 * @param propertyName the name of the property
-	 * @param value the new value of the property
-	 * @throws VSystemException if the setter method is not found
+	 * @param propertyName a simple name: the dot notation, as in country.name, is refused
+	 * @throws VSystemException when the class has no setter for the property
 	 */
 	public static void setValue(final Object object, final String propertyName, final Object value) {
 		Assertion.check()
@@ -98,22 +93,14 @@ public final class BeanUtil {
 		ClassUtil.invoke(object, writeMethod, value);
 	}
 
-	/**
-	* Returns the BeanInfo of a class from the cache.
-	* If not present in the cache, it introspects the class and caches the result.
-	*
-	* @param beanClass the class to introspect
-	* @return the BeanInfo of the class
-	* @throws IntrospectionException if an error occurs during introspection
-	*/
 	private static BeanInfo getBeanInfo(final Class<?> beanClass) throws IntrospectionException {
 		BeanInfo beanInfo = BEAN_INFOS.get(beanClass);
 		if (beanInfo == null) {
 			if (BEAN_INFOS.size() > BEAN_INFOS_MAX_SIZE) {
 				BEAN_INFOS.clear();
-				// to avoid a potential memory leak, e.g. on proxy classes
+				// to avoid a memory leak, for example with proxy classes
 			}
-			// We want all BeanInfo except Object (not the getClass() property)
+			// stop at Object, so that getClass() does not give a class property
 			beanInfo = Introspector.getBeanInfo(beanClass, Object.class);
 			BEAN_INFOS.put(beanClass, beanInfo);
 		}
@@ -121,12 +108,8 @@ public final class BeanUtil {
 	}
 
 	/**
-	 * Returns the PropertyDescriptor of a property.
-	 *
-	 * @param propertyName the name of the property
-	 * @param beanClass the class containing the property
-	 * @return the PropertyDescriptor of the property
-	 * @throws VSystemException if no property descriptor is found
+	 * @param propertyName the name with a lower-case first letter: getURL() gives uRL
+	 * @throws VSystemException when the class has no property with this name
 	 */
 	public static PropertyDescriptor getPropertyDescriptor(final String propertyName, final Class<?> beanClass) {
 		Assertion.check()
@@ -142,13 +125,6 @@ public final class BeanUtil {
 		throw new VSystemException("No method found for property '{0}' on class '{1}'", propertyName, beanClass.getName());
 	}
 
-	/**
-	* Returns an array of PropertyDescriptors for a given class.
-	*
-	* @param beanClass the class to introspect
-	* @return an array of PropertyDescriptors
-	* @throws WrappedException if an error occurs during introspection
-	*/
 	private static PropertyDescriptor[] getPropertyDescriptors(final Class<?> beanClass) {
 		try {
 			return getBeanInfo(beanClass).getPropertyDescriptors();

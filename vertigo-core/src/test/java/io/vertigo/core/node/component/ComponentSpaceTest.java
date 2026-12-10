@@ -75,7 +75,7 @@ public final class ComponentSpaceTest {
 						.build())
 				.addModule(ModuleConfig.builder("Bio")
 						.addComponent(BioManager.class, BioManagerImpl.class)
-						//This plugin DummyPlugin is not used By BioManager !!
+						//No component uses this plugin.
 						.addPlugin(SimpleDummyPlugin.class)
 						.addComponent(MathManager.class, MathManagerImpl.class,
 								Param.of("start", "100"))
@@ -104,7 +104,7 @@ public final class ComponentSpaceTest {
 						.addPlugin(SimpleMathPlugin.class,
 								Param.of("factor", "20"))
 						.build())
-				.addModule(ModuleConfig.builder("Bio-spe") //This module depends of Bio-core module
+				.addModule(ModuleConfig.builder("Bio-spe") //This module depends on the module Bio-core.
 						.addComponent(BioManager.class, BioManagerImpl.class)
 						.build())
 				.build();

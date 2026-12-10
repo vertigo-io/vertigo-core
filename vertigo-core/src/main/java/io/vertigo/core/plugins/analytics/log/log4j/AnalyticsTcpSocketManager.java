@@ -47,19 +47,19 @@ import org.apache.logging.log4j.core.util.NullOutputStream;
 import org.apache.logging.log4j.util.Strings;
 
 /**
- * Manager of TCP Socket connections.
- * /!\ Fork of org.apache.logging.log4j.core.net.TcpSocketManager :
- * - correct reconnexion bug : https://issues.apache.org/jira/browse/LOG4J2-3518
- * - buffer data while waiting for reconnexion (instead of loosing logs)
+ * A copy of the log4j TcpSocketManager, with these changes.
+ * - it fixes the reconnection bug https://issues.apache.org/jira/browse/LOG4J2-3518
+ * - it keeps the data in its buffer while it waits for a reconnection, and does not lose it
+ * - it can gzip each write
+ *
+ * @author pchretien
  */
 public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 	/**
-	 * The default reconnection delay (30000 milliseconds or 30 seconds).
+	 * Used when the reconnection delay is 0.
 	 */
 	public static final int DEFAULT_RECONNECTION_DELAY_MILLIS = 30000;
-	/**
-	 * The default port number of remote logging server (4560).
-	 */
+	// used when the port is negative
 	private static final int DEFAULT_PORT = 4560;
 
 	private static final TcpSocketManagerFactory<AnalyticsTcpSocketManager, FactoryData> FACTORY = new TcpSocketManagerFactory<>();
@@ -73,19 +73,11 @@ public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 	private final int connectTimeoutMillis;
 
 	/**
-	 * Constructs.
+	 * When the socket is null, a reconnector thread starts at once.
 	 *
-	 * @param name The unique name of this connection.
-	 * @param os The OutputStream.
-	 * @param socket The Socket.
-	 * @param inetAddress The Internet address of the host.
-	 * @param host The name of the host.
-	 * @param port The port number on the host.
-	 * @param connectTimeoutMillis the connect timeout in milliseconds.
-	 * @param reconnectionDelayMillis Reconnection interval.
-	 * @param immediateFail True if the write should fail if no socket is immediately available.
-	 * @param layout The Layout.
-	 * @param bufferSize The buffer size.
+	 * @param socket can be null
+	 * @param reconnectionDelayMillis the pause between two connection tries. A value of 0 or less disables the buffer: a failed write throws at once.
+	 * @param immediateFail if true, a write without a socket does not wait for the first try of the reconnector
 	 */
 	public AnalyticsTcpSocketManager(final String name, final OutputStream os, final Socket socket,
 			final InetAddress inetAddress, final String host, final int port, final int connectTimeoutMillis,
@@ -106,19 +98,10 @@ public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 	}
 
 	/**
-	 * Obtains a TcpSocketManager.
+	 * Gives the manager of this host and this port, and creates it on the first call.
 	 *
-	 * @param host
-	 *        The host to connect to.
-	 * @param port
-	 *        The port on the host.
-	 * @param connectTimeoutMillis
-	 *        the connect timeout in milliseconds
-	 * @param reconnectDelayMillis
-	 *        The interval to pause between retries.
-	 * @param bufferSize
-	 *        The buffer size.
-	 * @return A TcpSocketManager.
+	 * @param port a negative value gives the port 4560
+	 * @param reconnectDelayMillis 0 gives 30000
 	 */
 	public static AnalyticsTcpSocketManager getSocketManager(final String host, final int port, final int connectTimeoutMillis,
 			final int reconnectDelayMillis, final boolean immediateFail, final boolean compress, final Layout<? extends Serializable> layout,
@@ -258,15 +241,6 @@ public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 		return connectTimeoutMillis;
 	}
 
-	/**
-	 * Gets this TcpSocketManager's content format. Specified by:
-	 * <ul>
-	 * <li>Key: "protocol" Value: "tcp"</li>
-	 * <li>Key: "direction" Value: "out"</li>
-	 * </ul>
-	 *
-	 * @return Map of content format keys supporting TcpSocketManager
-	 */
 	@Override
 	public Map<String, String> getContentFormat() {
 		final Map<String, String> result = new HashMap<>(super.getContentFormat());
@@ -275,9 +249,7 @@ public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 		return result;
 	}
 
-	/**
-	 * Handles reconnecting to a Socket on a Thread.
-	 */
+	// a thread that connects the socket again, then writes the data of the buffer
 	private class Reconnector extends Log4jThread {
 
 		private final CountDownLatch latch = new CountDownLatch(1);
@@ -399,9 +371,6 @@ public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 		return newSocket;
 	}
 
-	/**
-	 * Data for the factory.
-	 */
 	record FactoryData(
 			String host,
 			int port,
@@ -415,12 +384,10 @@ public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 	}
 
 	/**
-	 * Factory to create a TcpSocketManager.
-	 *
-	 * @param <M>
-	 *        The manager type.
-	 * @param <T>
-	 *        The factory data type.
+	 * Creates the manager.
+	 * - an unknown host gives null
+	 * - when the first connection fails, the manager has no socket and starts a reconnector
+	 * - when the first connection fails and the reconnection delay is 0, the factory gives null
 	 */
 	protected static class TcpSocketManagerFactory<M extends AnalyticsTcpSocketManager, T extends FactoryData>
 			implements ManagerFactory<M, T> {
@@ -443,7 +410,7 @@ public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 				// LOG4J2-1042
 				socket = createSocket(data);
 				os = socket.getOutputStream();
-				os = new BufferedOutputStream(os); //without buffer, sockets will send data as soon as possible: resulting in more small packets
+				os = new BufferedOutputStream(os); //without a buffer, the socket sends the data at once, in many small packets
 				return createManager(name, os, socket, inetAddress, data);
 			} catch (final IOException ex) {
 				LOGGER.error("TcpSocketManager ({}) caught exception and will continue:", name, ex);
@@ -500,9 +467,7 @@ public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 	}
 
 	/**
-	 * This method is only for unit testing. It is not Thread-safe.
-	 *
-	 * @param resolver the HostResolver.
+	 * Only for unit tests. It is not thread-safe.
 	 */
 	public static void setHostResolver(final HostResolver resolver) {
 		TcpSocketManagerFactory.resolver = resolver;
@@ -521,14 +486,14 @@ public class AnalyticsTcpSocketManager extends AbstractSocketManager {
 	}
 
 	/**
-	 * USE AT YOUR OWN RISK, method is public for testing purpose only for now.
+	 * Public only for tests: do not use it in other code.
 	 */
 	public SocketOptions getSocketOptions() {
 		return socketOptions;
 	}
 
 	/**
-	 * USE AT YOUR OWN RISK, method is public for testing purpose only for now.
+	 * Public only for tests: do not use it in other code.
 	 */
 	public Socket getSocket() {
 		return socket;

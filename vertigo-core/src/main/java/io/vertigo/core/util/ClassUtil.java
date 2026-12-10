@@ -37,26 +37,22 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.WrappedException;
 
 /**
- * The ClassUtil class provides methods to determine the structure of a class or to create instances.
+ * Creates instances and reads the structure of classes by reflection.
+ * - a checked exception of the reflection API is wrapped in a {@link WrappedException}
+ * - an unchecked exception from a called constructor or method is thrown as it is
  *
  * @author pchretien
  */
 public final class ClassUtil {
 	private static final Class<?>[] EMPTY_CLAZZ_ARRAY = new Class[0];
 
-	/**
-	 * Constructor
-	 */
 	private ClassUtil() {
 		// private constructor
 	}
 
 	/**
-	 * Creates a new untyped instance via class name (empty constructor).
-	 * Please favor methods returning a typed instance as soon as the type is known.
-	 *
-	 * @param javaClassName Class name
-	 * @return New instance
+	 * Creates an instance with the public constructor that has no parameter.
+	 * Prefer {@link #newInstance(String, Class)} when the type is known.
 	 */
 	public static Object newInstance(final String javaClassName) {
 		final Class<?> javaClass = classForName(javaClassName);
@@ -64,12 +60,8 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Creates a new typed instance via class name (empty constructor).
-	 *
-	 * @param <J> Type of the returned instance
-	 * @param javaClassName Class name
-	 * @param type Returned type
-	 * @return New instance
+	 * Creates an instance with the public constructor that has no parameter.
+	 * Throws a ClassCastException when the class is not a subtype of type.
 	 */
 	public static <J> J newInstance(final String javaClassName, final Class<J> type) {
 		final Class<? extends J> javaClass = classForName(javaClassName, type);
@@ -77,25 +69,13 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Creates a new typed instance via a class (empty constructor).
-	 *
-	 * @param <J> Type of the returned instance
-	 * @param clazz Class
-	 * @return New instance
+	 * Creates an instance with the public constructor that has no parameter.
 	 */
 	public static <J> J newInstance(final Class<J> clazz) {
 		final Constructor<? extends J> constructor = findConstructor(clazz);
 		return newInstance(constructor, EMPTY_CLAZZ_ARRAY);
 	}
 
-	/**
-	 * Creates a new typed instance via a constructor and its arguments.
-	 *
-	 * @param <J> Type of the returned instance
-	 * @param constructor Constructor
-	 * @param args Construction arguments
-	 * @return New instance
-	 */
 	public static <J> J newInstance(final Constructor<J> constructor, final Object[] args) {
 		Assertion.check()
 				.isNotNull(constructor)
@@ -112,23 +92,12 @@ public final class ClassUtil {
 		}
 	}
 
-	/**
-	 * Retrieves the no-arg constructor for the given class.
-	 *
-	 * @param clazz The class to find the constructor for
-	 * @return The no-arg constructor for the class
-	 */
 	private static <J> Constructor<J> findConstructor(final Class<J> clazz) {
 		return findConstructor(clazz, EMPTY_CLAZZ_ARRAY);
 	}
 
 	/**
-	 * Retrieves the constructor corresponding to the given signature.
-	 *
-	 * @param <J> Class type
-	 * @param clazz Class to search for the constructor
-	 * @param parameterTypes Signature of the searched constructor
-	 * @return Searched constructor
+	 * Finds only a public constructor. Throws a WrappedException when there is none.
 	 */
 	public static <J> Constructor<J> findConstructor(final Class<J> clazz, final Class<?>[] parameterTypes) {
 		Assertion.check()
@@ -139,7 +108,7 @@ public final class ClassUtil {
 			return clazz.getConstructor(parameterTypes);
 		} catch (final NoSuchMethodException e) {
 			if (parameterTypes.length == 0) {
-				// For empty constructors (no parameters), we throw a simpler message.
+				// no parameter: a shorter message
 				throw WrappedException.wrap(e, "No empty constructor found on {0}", clazz.getSimpleName());
 			}
 			throw WrappedException.wrap(e, "No constructor found on {0} with signature {1}", clazz.getSimpleName(), Arrays.toString(parameterTypes));
@@ -147,10 +116,8 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Retrieves an untyped class from its name.
-	 *
-	 * @param javaClassName Class name
-	 * @return Java class
+	 * Loads and initializes the class with the context class loader.
+	 * Throws a WrappedException when the class is not found.
 	 */
 	public static Class<?> classForName(final String javaClassName) {
 		Assertion.check()
@@ -165,12 +132,9 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Retrieves a typed class from its name.
-	 *
-	 * @param <J> Type of the returned instance
-	 * @param javaClassName Class name
-	 * @param type Type.
-	 * @return Java class
+	 * Loads and initializes the class with the context class loader.
+	 * Throws a WrappedException when the class is not found.
+	 * Throws a ClassCastException when the class is not a subtype of type.
 	 */
 	public static <J> Class<? extends J> classForName(final String javaClassName, final Class<J> type) {
 		Assertion.check()
@@ -190,12 +154,7 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Dynamic invocation of a method on a specific instance.
-	 *
-	 * @param instance Object
-	 * @param method method which is invoked
-	 * @param args Args
-	 * @return value provided as the result by the method
+	 * @return the result of the method, or null for a void method
 	 */
 	public static Object invoke(final Object instance, final Method method, final Object... args) {
 		Assertion.check()
@@ -212,11 +171,7 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Dynamic assignment of a field's value (even private).
-	 *
-	 * @param instance Object on which the method is invoked
-	 * @param field Field concerned
-	 * @param value New value
+	 * Works on a private field too: the method makes the field accessible first.
 	 */
 	public static void set(final Object instance, final Field field, final Object value) {
 		Assertion.check()
@@ -232,11 +187,7 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Dynamic retrieval of a field's value.
-	 *
-	 * @param instance Object on which the method is invoked
-	 * @param field Concerned field
-	 * @return Value
+	 * Works on a private field too: the method makes the field accessible first.
 	 */
 	public static Object get(final Object instance, final Field field) {
 		Assertion.check()
@@ -252,12 +203,7 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Retrieves the method corresponding to the name and signature among the passed methods.
-	 *
-	 * @param clazz Class on which we are searching for methods
-	 * @param methodName Name of the searched method
-	 * @param parameterTypes Signature of the searched method
-	 * @return Searched method
+	 * Finds only a public method, which can be inherited. Throws a WrappedException when there is none.
 	 */
 	public static Method findMethod(final Class<?> clazz, final String methodName, final Class<?>... parameterTypes) {
 		Assertion.check()
@@ -273,11 +219,7 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Returns all declared fields (including parent fields) annotated for a given class.
-	 *
-	 * @param clazz Class
-	 * @param annotation Expected annotation
-	 * @return All declared fields (including parent fields)
+	 * Includes the fields of the superclasses, and the private fields.
 	 */
 	public static Collection<Field> getAllFields(final Class<?> clazz, final Class<? extends Annotation> annotation) {
 		Assertion.check()
@@ -291,11 +233,8 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Returns all declared methods annotated by the given annotation.
-	 *
-	 * @param clazz Class
-	 * @param annotation Expected annotation
-	 * @return All declared fields (including parent fields)
+	 * Includes the methods of the superclasses, and the private methods.
+	 * The default methods of the interfaces are not included.
 	 */
 	public static Collection<Method> getAllMethods(final Class<?> clazz, final Class<? extends Annotation> annotation) {
 		Assertion.check()
@@ -309,10 +248,9 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Returns all declared fields (including parent fields) for a given class.
+	 * Includes the fields of the superclasses, and the private fields.
 	 *
-	 * @param clazz Class
-	 * @return All declared fields (including parent fields)
+	 * @return an unmodifiable collection
 	 */
 	public static Collection<Field> getAllFields(final Class<?> clazz) {
 		Assertion.check()
@@ -329,10 +267,10 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Returns all declared methods for a given class (including parent methods).
+	 * Includes the methods of the superclasses, and the private methods.
+	 * The default methods of the interfaces are not included.
 	 *
-	 * @param clazz Class
-	 * @return All declared methods (including parent methods)
+	 * @return an unmodifiable collection
 	 */
 	public static Collection<Method> getAllMethods(final Class<?> clazz) {
 		Assertion.check()
@@ -349,10 +287,9 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Returns all interfaces (including those of the parents) for a given class.
+	 * Includes the interfaces of the superclasses, and the interfaces that these interfaces extend.
 	 *
-	 * @param clazz Class
-	 * @return All implemented interfaces
+	 * @return an unmodifiable set
 	 */
 	public static Set<Class<?>> getAllInterfaces(final Class<?> clazz) {
 		Assertion.check()
@@ -373,15 +310,11 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Retrieves the generic type of a parameterized field.
-	 * It is expected that there is ONE and only ONE declared generic.
-	 * Example:
-	 * List<Car> => Car
-	 * Option<Car> => Car
+	 * Returns the class of the single type argument of a parameter, for example Car for a List of Car.
+	 * - a parameterized type argument gives its raw class: Map for a List of Map
+	 * - a type with no type argument, or with a wildcard, throws an UnsupportedOperationException
 	 *
-	 * @param constructor Constructor
-	 * @param i Index of the parameter in the component
-	 * @return Class of the generic type
+	 * @param i the index of the parameter in the constructor
 	 */
 	public static Class<?> getGeneric(final Constructor<?> constructor, final int i) {
 		Assertion.check()
@@ -393,15 +326,11 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Retrieves the generic type of a parameterized method.
-	 * It is expected that there is ONE and only ONE declared generic.
-	 * Example:
-	 * List<Car> => Car
-	 * Option<Car> => Car
+	 * Returns the class of the single type argument of a parameter, for example Car for a List of Car.
+	 * - a parameterized type argument gives its raw class: Map for a List of Map
+	 * - a type with no type argument, or with a wildcard, throws an UnsupportedOperationException
 	 *
-	 * @param method Method
-	 * @param i Index of the parameter in the component
-	 * @return Class of the generic type
+	 * @param i the index of the parameter in the method
 	 */
 	public static Class<?> getGeneric(final Method method, final int i) {
 		Assertion.check()
@@ -413,14 +342,9 @@ public final class ClassUtil {
 	}
 
 	/**
-	 * Retrieves the generic type of a parameterized field.
-	 * It is expected that there is ONE and only ONE declared generic.
-	 * Example:
-	 * List<Car> => Car
-	 * Option<Car> => Car
-	 *
-	 * @param field Field
-	 * @return Class of the generic type
+	 * Returns the class of the single type argument of the field, for example Car for a List of Car.
+	 * - a parameterized type argument gives its raw class: Map for a List of Map
+	 * - a type with no type argument, or with a wildcard, throws an UnsupportedOperationException
 	 */
 	public static Class<?> getGeneric(final Field field) {
 		Assertion.check()
@@ -430,14 +354,6 @@ public final class ClassUtil {
 				() -> new UnsupportedOperationException("Generic type detection could not be performed on field " + field.getName()));
 	}
 
-	/**
-	 * Finds the generic type.
-	 * Ex: List<Car> ==> Car
-	 *
-	 * @param type Type
-	 * @param exceptionSupplier Supplier for the exception
-	 * @return The first generic of this class
-	 */
 	private static Class<?> getGeneric(
 			final Type type,
 			final Supplier<RuntimeException> exceptionSupplier) {
@@ -452,7 +368,7 @@ public final class ClassUtil {
 			if (optionType instanceof final Class c) {
 				return c;
 			} else if (optionType instanceof final ParameterizedType p) {
-				// Case where the parameterized type is itself parameterized
+				// the type argument is itself parameterized: return its raw class
 				return (Class<?>) p.getRawType();
 			}
 		}

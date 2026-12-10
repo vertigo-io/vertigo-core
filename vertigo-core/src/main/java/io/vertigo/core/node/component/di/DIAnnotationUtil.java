@@ -25,19 +25,18 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.util.StringUtil;
 
 /**
+ * Static methods for the injection: find the constructor to call, and build the id of a component.
+ *
  * @author prahmoune
  */
 public final class DIAnnotationUtil {
 	private DIAnnotationUtil() {
-		//Utility class, constructor is private.
+		// The constructor is private: the class has only static methods.
 	}
 
 	/**
-	 * Finds the injectable constructor.
-	 * There must be exactly one public constructor.
-	 * This constructor must be either empty or annotated with @Inject.
-	 * @param clazz Class of the object
-	 * @return Constructor of the object
+	 * The class must have exactly one public constructor.
+	 * This constructor takes no argument, or carries {@link Inject}.
 	 */
 	static <T> Constructor<T> findInjectableConstructor(final Class<T> clazz) {
 		Assertion.check().isNotNull(clazz);
@@ -52,25 +51,17 @@ public final class DIAnnotationUtil {
 		return constructors[0];
 	}
 
-	/*
-	 * A constructor is "injectable" if
-	 * - it has no param  - default constructor-
-	 * - it is annotated with @Inject
-	 */
 	private static boolean isInjectable(final Constructor<?> constructor) {
 		return constructor.getParameterTypes().length == 0 || constructor.isAnnotationPresent(Inject.class);
 	}
 
 	/**
-	 * Builds an ID for a component defined by its implementation class.
-	 * @param clazz Implementation class of the component
-	 * @return Component identifier
+	 * The id is the simple name of the class, with a lower-case first letter.
 	 */
 	public static String buildId(final Class<?> clazz) {
 		Assertion.check().isNotNull(clazz);
 		//-----
-		//Build the component identifier.
-		//By convention, we use the class simple name.
+		// By convention, the id comes from the simple name of the class.
 		return StringUtil.first2LowerCase(clazz.getSimpleName());
 	}
 

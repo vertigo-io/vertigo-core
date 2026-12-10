@@ -24,9 +24,6 @@ import java.lang.annotation.Target;
 
 import io.vertigo.core.node.component.aspect.AspectAnnotation;
 
-/**
- * @author pchretien
- */
 @Target({ ElementType.METHOD, ElementType.TYPE, ElementType.FIELD })
 @Retention(RetentionPolicy.RUNTIME)
 @AspectAnnotation

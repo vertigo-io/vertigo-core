@@ -18,24 +18,17 @@
 package io.vertigo.core.node.definition;
 
 /**
- * The Definition interface defines an element that represents a part of the business or technical model.
- * Each definition has a unique identifier, has a unique name which is composed of a specific prefix.
- * Definitions are immutable, not serializable, and are loaded at boot time.
+ * An immutable part of the business or technical model, that the node loads during the boot.
+ * - each definition has a unique name: a prefix, then a short name
+ * - a definition is not serializable: serialize its {@link DefinitionId} instead
  *
  * @author pchretien
  */
 public interface Definition {
-	/**
-	 * Gets the identifier of the definition.
-	 *
-	 * @return the unique identifier of the definition
-	 */
 	DefinitionId id();
 
 	/**
-	 * Gets the name of the definition.
-	 *
-	 * @return the name of the definition
+	 * The full name: the prefix, then the short name.
 	 */
 	default String getName() {
 		return id().fullName();

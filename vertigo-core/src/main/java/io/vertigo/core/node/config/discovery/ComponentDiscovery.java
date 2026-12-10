@@ -31,10 +31,9 @@ import io.vertigo.core.node.component.Plugin;
 import io.vertigo.core.node.config.ModuleConfigBuilder;
 
 /**
- * Tool for registering components in an node based on discovery in a package tree.
+ * Finds the components of a package tree and adds them to a module.
  *
  * @author mlaroche
- *
  */
 final class ComponentDiscovery {
 
@@ -43,13 +42,12 @@ final class ComponentDiscovery {
 	}
 
 	/**
-	 * Register all components of a kind discovered in a package tree.
-	 * If component has API we must find one and only one Impl.
-	 * If component hasn't API we don't care.
-	 *
-	 * @param componentType the kind of components to discover
-	 * @param packagePrefix the package we to look
-	 * @param moduleConfigBuilder the module where components will be added.
+	 * Adds to the module each component of the package tree.
+	 * - discovery skips the abstract classes and the classes marked {@link NotDiscoverable}
+	 * - each api needs exactly one impl in the package tree
+	 * - an impl without api becomes a component without api
+	 * - an amplifier api needs at least one declared method, else discovery skips it
+	 * - discovery does not check the plugin apis: addPlugin finds the api of each plugin impl
 	 */
 	static void registerComponents(final String packagePrefix, final ModuleConfigBuilder moduleConfigBuilder) {
 		Assertion.check()
@@ -59,8 +57,8 @@ final class ComponentDiscovery {
 		final Collection<Class> components = ClassSelector
 				.from(packagePrefix)
 				.filterClasses(ClassConditions.subTypeOf(CoreComponent.class))
-				.filterClasses(ClassConditions.isAbstract().negate())// we filter abstract classes
-				// we ignore not discoverable classes
+				.filterClasses(ClassConditions.isAbstract().negate())// skip the abstract classes
+				// skip the classes marked NotDiscoverable
 				.filterClasses(ClassConditions.annotatedWith(NotDiscoverable.class).negate())
 				.findClasses();
 		registerComponents(components, moduleConfigBuilder);
@@ -75,14 +73,14 @@ final class ComponentDiscovery {
 		final Collection<Class> allApiClasses = ClassSelector
 				.from(components)
 				.filterClasses(ClassConditions.interfaces())
-				// we dont check api for plugins
+				// discovery does not check the plugin apis
 				.filterClasses(ClassConditions.subTypeOf(Plugin.class).negate())
 				.findClasses();
 
 		final Collection<Class> proxyClasses = ClassSelector
 				.from(allApiClasses)
 				.filterClasses(ClassConditions.subTypeOf(Amplifier.class))
-				.filterClasses(clazz -> clazz.getDeclaredMethods().length != 0)// to be a proxy you need to have at least one method
+				.filterClasses(clazz -> clazz.getDeclaredMethods().length != 0)// an amplifier needs at least one method
 				.findClasses();
 
 		final Collection<Class> apiClasses = ClassSelector
@@ -127,7 +125,7 @@ final class ComponentDiscovery {
 			apiImplMap.put(apiClazz, implClass);
 		}
 		//---
-		// Proxies
+		// Amplifiers
 		proxyClasses
 				.forEach(moduleConfigBuilder::addAmplifier);
 

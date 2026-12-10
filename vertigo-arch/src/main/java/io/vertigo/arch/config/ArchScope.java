@@ -3,11 +3,13 @@ package io.vertigo.arch.config;
 import java.util.List;
 
 /**
- * Scope of the analysis: the root package pattern and packages to exclude (e.g. java.**, jakarta.**).
- * Excluded packages are implicitly allowed as dependencies for every module.
+ * The packages that the rules check.
+ * - each class of the scope belongs to a module, except the classes of an excluded package
+ * - each module can depend on an excluded package, for example java.** or jakarta.**
  *
- * Use {@link #in(String)} to start a fluent builder:
- * {@code ArchScope.in("io.vertigo.acme.**").exclude(...).lib(...).module(...).check(classes);}
+ * @param path the root package path, for example "io.vertigo.acme.**"
+ * @param excludes the excluded package paths, or null for none
+ * @author pchretien
  */
 public record ArchScope(
 		String path,

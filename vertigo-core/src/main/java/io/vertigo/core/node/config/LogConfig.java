@@ -20,11 +20,11 @@ package io.vertigo.core.node.config;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * LogConfile is the unique point used to configure Log.
- * Logas are configured using log4J.
- * So you have to define the place to read the log4j config file.
+ * The log4j config that the node reads first, when the node starts.
  *
  * @author pchretien
+ *
+ * @param fileName the path of a log4j XML file: a resource, else a file
  */
 public record LogConfig(String fileName) {
 

@@ -19,9 +19,6 @@ package io.vertigo.core.node.config.discovery.data;
 
 import io.vertigo.core.node.component.Component;
 
-/**
- * @author mlaroche
- */
 public class DiscoveryC implements Component {
 
 	void firstMethod() {

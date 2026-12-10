@@ -17,9 +17,6 @@
  */
 package io.vertigo.core.node.config.discovery.data;
 
-/**
- * @author mlaroche
- */
 public class DiscoveryA implements DiscoveryB {
 
 	@Override

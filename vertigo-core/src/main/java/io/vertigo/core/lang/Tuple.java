@@ -18,25 +18,12 @@
 package io.vertigo.core.lang;
 
 /**
- * Immutable Tuple with 2 objects.
- * Provides a way to group two values of different types in a single object.
- * Useful for methods that need to return multiple values.
+ * An immutable pair of values. A value can be null.
  *
  * @author pchretien
- * @param <A> Type of first object
- * @param <B> Type of second object
  */
 public record Tuple<A, B>(A val1, B val2) {
 
-	/**
-	 * Creates a Tuple with two objects.
-	 *
-	 * @param <A> Type of first object
-	 * @param <B> Type of second object
-	 * @param val1 First object
-	 * @param val2 Second object
-	 * @return New Tuple
-	 */
 	public static <A, B> Tuple<A, B> of(final A val1, final B val2) {
 		return new Tuple<>(val1, val2);
 	}

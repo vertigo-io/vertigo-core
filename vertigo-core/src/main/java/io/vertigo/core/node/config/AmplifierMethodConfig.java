@@ -21,15 +21,10 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.component.amplifier.AmplifierMethod;
 
 /**
- * The ProxyMethodConfig class defines the way to create a new proxy on an interface using small proxy methods.
- *
- * this class is composed of
- *  - an interface identified by an annotation
- *  - a proxy method used to build a dynamic the proxy
+ * - the {@link AmplifierMethod} runs each method of an amplifier that carries its annotation
+ * - the annotation is on the method or on the api of the amplifier
  *
  * @author pchretien
- *
- * @papram proxyMethodClass the proxy method class
  */
 public record AmplifierMethodConfig(
 		Class<? extends AmplifierMethod> amplifierMethodClass) {

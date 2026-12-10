@@ -33,12 +33,7 @@ import io.vertigo.core.node.definition.DefinitionProvider;
 import io.vertigo.core.param.Param;
 
 /**
- * The moduleConfigBuilder defines the configuration of a module.
- * A module has a name.
- * A module is composed of
- *  - components & plugins
- *  - aspects
- *  - definitions (defined by resources or providers)
+ * - the builder refuses the module name "boot", in lower or upper case
  *
  * @author npiedeloup, pchretien
  */
@@ -53,10 +48,6 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 	private final List<AmplifierMethodConfig> myAmplifierMethodConfigs = new ArrayList<>();
 	private final List<DefinitionProviderConfig> myDefinitionProviderConfigs = new ArrayList<>();
 
-	/**
-	 * Constructor.
-	 * @param name Name of the module
-	 */
 	ModuleConfigBuilder(final String name) {
 		Assertion.check()
 				.isFalse("boot".equalsIgnoreCase(name), "boot is a reserved name")
@@ -66,9 +57,7 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 	}
 
 	/**
-	 * Adds an aspect.
-	 * @param implClass Class of the aspect
-	 * @return this builder
+	 * The aspect applies only to the components of the next modules, not to the components of this module.
 	 */
 	public ModuleConfigBuilder addAspect(final Class<? extends Aspect> implClass) {
 		Assertion.check().isNotNull(implClass);
@@ -78,9 +67,7 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 	}
 
 	/**
-	 * Adds a amplifier method.
-	 * @param amplifierMethodClass the amplifier method class
-	 * @return this builder
+	 * The amplifier method applies only to the amplifiers of the next modules, not to the amplifiers of this module.
 	 */
 	public ModuleConfigBuilder addAmplifierMethod(final Class<? extends AmplifierMethod> proxyMethodClass) {
 		Assertion.check().isNotNull(proxyMethodClass);
@@ -89,11 +76,6 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 		return this;
 	}
 
-	/**
-	 * Adds a provider of definitions.
-	 * @param definitionProviderConfig the definitionProviderConfig
-	 * @return this builder
-	 */
 	public ModuleConfigBuilder addDefinitionProvider(final DefinitionProviderConfig definitionProviderConfig) {
 		Assertion.check()
 				.isNotNull(definitionProviderConfig);
@@ -102,12 +84,6 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 		return this;
 	}
 
-	/**
-	 * Adds a simple provider of definitions.
-	 * @param definitionProviderClass the class of the provider
-	 * @param params the list of params
-	 * @return this builder
-	 */
 	public ModuleConfigBuilder addDefinitionProvider(final Class<? extends DefinitionProvider> definitionProviderClass, final Param... params) {
 		Assertion.check()
 				.isNotNull(definitionProviderClass)
@@ -120,12 +96,6 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 		return this;
 	}
 
-	/**
-	 * Adds aa amplifier defined by an interface.
-	 * @param apiClass api of the amplifie
-	 * @param params the list of params
-	 * @return this builder
-	 */
 	public ModuleConfigBuilder addAmplifier(final Class<? extends Amplifier> apiClass, final Param... params) {
 		Assertion.check()
 				.isNotNull(apiClass)
@@ -136,12 +106,6 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 		return this;
 	}
 
-	/**
-	* Adds a component defined by an implementation.
-	 * @param implClass impl of the component
-	 * @param params the list of params
-	 * @return this builder
-	 */
 	public ModuleConfigBuilder addComponent(final Class<? extends Component> implClass, final Param... params) {
 		Assertion.check()
 				.isNotNull(implClass)
@@ -151,13 +115,6 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 		return addComponent(componentConfig);
 	}
 
-	/**
-	* Adds a component defined by an api and an implementation.
-	 * @param apiClass api of the component
-	 * @param implClass impl of the component
-	 * @param params the list of params
-	 * @return this builder
-	 */
 	public ModuleConfigBuilder addComponent(final Class<? extends Component> apiClass, final Class<? extends Component> implClass, final Param... params) {
 		Assertion.check()
 				.isNotNull(apiClass)
@@ -168,11 +125,6 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 		return addComponent(componentConfig);
 	}
 
-	/**
-	* Adds a component defined by its config.
-	 * @param componentConfig the config of the component
-	 * @return this builder
-	 */
 	public ModuleConfigBuilder addComponent(final ComponentConfig componentConfig) {
 		Assertion.check()
 				.isNotNull(componentConfig);
@@ -182,10 +134,7 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 	}
 
 	/**
-	 * Adds a plugin defined by its implementation.
-	 * @param pluginImplClass  impl of the plugin
-	 * @param params  the list of params
-	 * @return this builder
+	 * The api of the plugin is the first interface of the impl that extends {@link Plugin} directly.
 	 */
 	public ModuleConfigBuilder addPlugin(final Class<? extends Plugin> pluginImplClass, final Param... params) {
 		return addPlugin(pluginImplClass, Arrays.asList(params));
@@ -210,16 +159,7 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 	}
 
 	/**
-	 * Adds a connector defined by its config.
-	 * @param connectorConfig the connector-config
-	 * @return this builder
-	 */
-
-	/**
-	 * Adds a connector defined by its implementation.
-	 * @param connectorImplClass  impl of the connector
-	 * @param params  the list of params
-	 * @return this builder
+	 * The api of the connector is the first interface of the impl that extends {@link Connector} directly, if there is one.
 	 */
 	public ModuleConfigBuilder addConnector(final Class<? extends Connector> connectorImplClass, final Param... params) {
 		Assertion.check()
@@ -234,7 +174,6 @@ public final class ModuleConfigBuilder implements Builder<ModuleConfig> {
 		return this;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public ModuleConfig build() {
 		return new ModuleConfig(

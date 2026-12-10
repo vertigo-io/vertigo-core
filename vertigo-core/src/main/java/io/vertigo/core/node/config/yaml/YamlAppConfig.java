@@ -22,6 +22,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The content of a YAML config file: SnakeYAML fills the public fields.
+ * - the key of a module is the class name of its {@link io.vertigo.core.node.config.Features}
+ * - the key "__flags__" holds the flags that enable a module, a feature, a plugin or an initializer
+ *
+ * @author pchretien
+ */
 public final class YamlAppConfig {
 
 	public YamlNodeConfig node;

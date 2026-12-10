@@ -25,12 +25,13 @@ import io.vertigo.core.param.Param;
 import io.vertigo.core.util.StringUtil;
 
 /**
- * Plugin for managing configuration from system properties.
+ * {@link ParamPlugin} that reads the system properties of the JVM.
+ * - the name of the param is the exact name of the system property
+ * - a blank system property counts as absent
  *
  * @author mlaroche
  */
 public final class SystemPropertyParamPlugin implements ParamPlugin {
-	/** {@inheritDoc} */
 	@Override
 	public Optional<Param> getParam(final String paramName) {
 		Assertion.check().isNotBlank(paramName);

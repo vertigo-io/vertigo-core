@@ -24,22 +24,16 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Temporary file management with automatic cleanup.
- * Features:
- * - Safe temporary file creation
- * - Dedicated Vertigo temp directory
- * - Automatic deletion on JVM exit
- * - Subdirectory support
- * - Path-based file handling
- * 
- * Files are created in ${java.io.tmpdir}/vertigo/tempFiles
+ * Creates temporary files in ${java.io.tmpdir}/vertigo/tempFiles.
+ * - the JVM deletes each file when it stops normally
+ * - a file can go in a subdirectory, which is created when needed
  *
  * @author npiedeloup
  */
 public final class TempFile {
 	/**
-	 * Root directory for Vertigo temporary files.
-	 * Created at startup in ${java.io.tmpdir}/vertigo/tempFiles.
+	 * The absolute path of ${java.io.tmpdir}/vertigo/tempFiles.
+	 * The directory is created when the class loads.
 	 */
 	public static final Path VERTIGO_TMP_DIR_PATH;
 	static {
@@ -53,13 +47,11 @@ public final class TempFile {
 	}
 
 	/**
-	 * Creates a temporary file in a subdirectory.
+	 * Creates an empty file in a subdirectory of {@link #VERTIGO_TMP_DIR_PATH}.
 	 *
-	 * @param prefix Filename prefix, used to generate unique name
-	 * @param suffix Filename extension with dot (e.g. ".tmp")
-	 * @param subDirectory Path under temp directory (created if needed)
-	 * @return Created temporary file
-	 * @throws IOException if file creation fails
+	 * @param suffix the extension with its dot, for example .tmp
+	 * @param subDirectory a path relative to {@link #VERTIGO_TMP_DIR_PATH}, created when needed
+	 * @throws IOException when the file or the subdirectory cannot be created
 	 */
 	public static File of(final String prefix, final String suffix, final String subDirectory) throws IOException {
 		Assertion.check()
@@ -71,12 +63,10 @@ public final class TempFile {
 	}
 
 	/**
-	 * Creates a temporary file in root temp directory.
+	 * Creates an empty file in {@link #VERTIGO_TMP_DIR_PATH}.
 	 *
-	 * @param prefix Filename prefix, used to generate unique name
-	 * @param suffix Filename extension with dot (e.g. ".tmp")
-	 * @return Created temporary file
-	 * @throws IOException if file creation fails
+	 * @param suffix the extension with its dot, for example .tmp
+	 * @throws IOException when the file cannot be created
 	 */
 	public static File of(final String prefix, final String suffix) throws IOException {
 		Assertion.check()
@@ -92,9 +82,6 @@ public final class TempFile {
 		return file;
 	}
 
-	/**
-	 * Note: Automatic cleanup is now handled by fileManager daemon.
-	 * We can't use finalize due to nio.Path reference retention.
-	 * TempFile references are garbage collected independently of VFile usage.
-	 */
+	// No finalize method: the garbage collector can free a TempFile while a VFile still uses its path.
+	// The daemon of the fileManager removes the old files.
 }

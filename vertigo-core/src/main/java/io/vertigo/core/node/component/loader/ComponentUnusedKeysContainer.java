@@ -24,7 +24,8 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.component.Container;
 
 /**
- * This container lists the used keys... to identify the unused keys (orphans).
+ * A {@link Container} that delegates to another container and records each resolved id.
+ * - the loader uses these ids to find the unused plugins
  *
  * @author pchretien
  */
@@ -38,13 +39,11 @@ final class ComponentUnusedKeysContainer implements Container {
 		this.container = container;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public boolean contains(final String id) {
 		return container.contains(id);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public <O> O resolve(final String id, final Class<O> componentClass) {
 		final O result = container.resolve(id, componentClass);
@@ -52,7 +51,6 @@ final class ComponentUnusedKeysContainer implements Container {
 		return result;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public Set<String> keySet() {
 		return container.keySet();

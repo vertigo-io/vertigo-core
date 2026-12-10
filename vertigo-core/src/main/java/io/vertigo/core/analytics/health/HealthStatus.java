@@ -18,25 +18,21 @@
 package io.vertigo.core.analytics.health;
 
 /**
- * Represents component operational status levels.
- * Uses traffic light colors to indicate health:
- * - GREEN: Fully operational
- * - YELLOW: Partially operational
- * - RED: Not operational
+ * The level of health of a component.
  *
  * @author jmforhan
  */
 public enum HealthStatus {
 	/**
-	 * Component is fully operational
+	 * The component works.
 	 */
 	GREEN,
 	/**
-	 * Component is partially operational
+	 * The component works, but not fully.
 	 */
 	YELLOW,
 	/**
-	 * Component is not operational
+	 * The component does not work.
 	 */
 	RED
 }

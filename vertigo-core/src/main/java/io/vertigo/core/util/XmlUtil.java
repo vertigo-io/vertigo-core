@@ -40,7 +40,9 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.WrappedException;
 
 /**
- * XSD Validation.
+ * Validates XML with an XSD, and protects the XML factories against XXE attacks.
+ * The protection follows the OWASP rules: https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html#java
+ *
  * @author pchretien
  */
 public final class XmlUtil {
@@ -49,19 +51,16 @@ public final class XmlUtil {
 	private static final String INTERNAL_XML_SCHEMA_FACTORY = "com.sun.org.apache.xerces.internal.jaxp.validation.XMLSchemaFactory";
 	private static final String FEATURE_LOAD_EXTERNAL_DTD = "http://apache.org/xml/features/nonvalidating/load-external-dtd";
 
-	/**
-	 * Constructor.
-	 */
 	private XmlUtil() {
 		//private constructor
 	}
 
 	/**
-	 * Secure XML parser with OWASP recommendations.
-	 * @see https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html#java
-	 * @param schemaFactory SchemaFactory
-	 * @throws SAXNotRecognizedException
-	 * @throws SAXNotSupportedException
+	 * Enables the secure processing.
+	 * Blocks the access to external DTDs and to external schemas.
+	 *
+	 * @throws SAXNotRecognizedException when the factory does not know a feature or a property
+	 * @throws SAXNotSupportedException when the factory knows a feature or a property, but cannot set it
 	 */
 	public static void secureXmlXXEByOwasp(final SchemaFactory schemaFactory) throws SAXNotRecognizedException, SAXNotSupportedException {
 		Assertion.check().isNotNull(schemaFactory);
@@ -72,12 +71,14 @@ public final class XmlUtil {
 	}
 
 	/**
-	 * Secure XML parser with OWASP recommendations.
-	 * @see https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html#java
-	 * @param schemaFactory SchemaFactory
-	 * @throws ParserConfigurationException
-	 * @throws SAXNotRecognizedException
-	 * @throws SAXNotSupportedException
+	 * Sets these features:
+	 * - the parser refuses any DOCTYPE declaration
+	 * - the parser does not load external DTDs
+	 * - the secure processing is on, and XInclude is off
+	 *
+	 * @throws SAXNotRecognizedException when the factory does not know a feature
+	 * @throws SAXNotSupportedException when the factory knows a feature, but cannot set it
+	 * @throws ParserConfigurationException when the factory cannot create a parser with a feature
 	 */
 	public static void secureXmlXXEByOwasp(final SAXParserFactory factory) throws SAXNotRecognizedException, SAXNotSupportedException, ParserConfigurationException {
 		Assertion.check().isNotNull(factory);
@@ -89,11 +90,11 @@ public final class XmlUtil {
 	}
 
 	/**
-	 * Secure XML parser with OWASP recommendations.
-	 * @see https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html#java
-	 *      If error, you may use an other XML lib, check: https://stackoverflow.com/questions/45152707/transformerfactory-and-xalan-dependency-conflict/64364531#64364531
-	 * @param tf TransformerFactory
-	 * @throws TransformerConfigurationException
+	 * Enables the secure processing.
+	 * Blocks the access to external DTDs and to external stylesheets.
+	 * When this call fails, check the XSLT library on the classpath: https://stackoverflow.com/questions/45152707/transformerfactory-and-xalan-dependency-conflict/64364531#64364531
+	 *
+	 * @throws TransformerConfigurationException when the factory does not support the secure processing
 	 */
 	public static void secureXmlXXEByOwasp(final TransformerFactory tf) throws TransformerConfigurationException {
 		Assertion.check().isNotNull(tf);
@@ -104,10 +105,13 @@ public final class XmlUtil {
 	}
 
 	/**
-	 * Secure XML parser with OWASP recommendations.
-	 * @see https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html#java
-	 * @param domFactory DocumentBuilderFactory
-	 * @throws ParserConfigurationException
+	 * Sets these features:
+	 * - the parser refuses any DOCTYPE declaration
+	 * - the parser does not load external DTDs
+	 * - the secure processing is on, and XInclude is off
+	 * - the parser does not expand the entity references
+	 *
+	 * @throws ParserConfigurationException when the factory does not support a feature
 	 */
 	public static void secureXmlXXEByOwasp(final DocumentBuilderFactory documentBuilderFactory) throws ParserConfigurationException {
 		Assertion.check().isNotNull(documentBuilderFactory);
@@ -120,9 +124,8 @@ public final class XmlUtil {
 	}
 
 	/**
-	 * Util to validate XML with a XSD.
-	 * @param xsd XSD
-	 * @param xml XML to validate
+	 * The XSD and the XML cannot load an external DTD or an external schema.
+	 * Throws a WrappedException when the XML is not valid, or when a read fails.
 	 */
 	public static void validateXmlByXsd(final URL xml, final URL xsd) {
 		Assertion.check()

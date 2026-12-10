@@ -23,16 +23,13 @@ import io.vertigo.core.node.component.Plugin;
 import io.vertigo.core.param.Param;
 
 /**
- * Interface for an application configuration management plugin.
- * All configurations are managed as Strings.
+ * A source of params for the {@link io.vertigo.core.param.ParamManager}.
+ *
  * @author prahmoune
  */
 public interface ParamPlugin extends Plugin {
-    /**
-     * Returns a configuration parameter.
-     * Returns none if the parameter is not managed.
-     * @param paramName Name of the parameter
-     * @return Value of the parameter
-     */
+	/**
+	 * Gives empty when the source does not have the param: the ParamManager then asks the next plugin.
+	 */
 	Optional<Param> getParam(String paramName);
 }

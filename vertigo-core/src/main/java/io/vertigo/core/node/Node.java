@@ -24,57 +24,35 @@ import io.vertigo.core.node.config.NodeConfig;
 import io.vertigo.core.node.definition.DefinitionSpace;
 
 /**
- * The node class is the core of vertigo.
- *
- * An node has a structure and contains all the components and definitions that provides services.
- *
- * Structure
- * |
- * |---DefinitionSpace
- * |     contains all the definitions
- * |---ComponentSpace
- * |     contains all the components including plugins and aspects
- *
- * A node has an internal lifecycle.
- *
- *
- * o--->[starting]--->[active]--->[stopping]--->[closed]
- *
- * If an error occurred during the starting process then all the started components are stopped and the node is closed
+ * The running instance of vertigo: it gives access to the definition space and to the component space.
  *
  * @author pchretien
  */
 public interface Node {
 
+	/**
+	 * The current node is available from the start of the boot until the node closes.
+	 * The call fails when no node exists.
+	 */
 	static Node getNode() {
 		return AutoCloseableNode.getCurrentApp();
 	}
 
 	/**
-	 * @param postStartFunction Runnable function post start
+	 * Registers a hook that the node runs once, at the end of the boot: after the components start and the initializers run.
+	 * A call after the boot fails.
 	 */
 	void registerPreActivateFunction(final Runnable postStartFunction);
 
 	/**
-	 * @return Start
+	 * @return the instant when the boot started
 	 */
 	Instant getStart();
 
-	/**
-	 * @return the node configuration
-	 */
 	NodeConfig getNodeConfig();
 
-	/**
-	 * Returns the space where all the definitions are stored.
-	 * @return the definitionSpace
-	 */
 	DefinitionSpace getDefinitionSpace();
 
-	/**
-	 * Returns the space where all the components are stored.
-	 * @return the componentSpace
-	 */
 	ComponentSpace getComponentSpace();
 
 }

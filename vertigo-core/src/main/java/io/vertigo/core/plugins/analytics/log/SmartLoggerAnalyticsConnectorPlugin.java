@@ -35,7 +35,15 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.param.ParamValue;
 
 /**
- * This connector analyses the process and calculates duration and count.
+ * Sends a short JSON summary of each span to the logger of its category.
+ * - the summary has the name and the duration of the span
+ * - with the param aggregatedBy, the summary also has the count and the total duration of the child spans of this category
+ * - the count looks at all depths
+ * - a count of zero does not appear in the summary
+ * - a span longer than durationThreshold goes to the ERROR level
+ * - the other spans go to the INFO level
+ * - the ThreadContext has source=smartLogger while the plugin logs
+ * - the plugin ignores the metrics and the health checks
  *
  * @author mlaroche,pchretien
  */
@@ -45,10 +53,8 @@ public final class SmartLoggerAnalyticsConnectorPlugin implements AnalyticsConne
 	private final Long durationThreshold;
 
 	/**
-	 * Constructor.
-	 *
-	 * @param aggregatedByOpt optional param for aggrating subprocesses results with specific category
-	 * @param durationThresholdOpt optional param for setting the error level to log in error
+	 * @param aggregatedByOpt the category of the child spans to count, empty for no count
+	 * @param durationThresholdOpt in milliseconds, 1000 by default
 	 */
 	@Inject
 	public SmartLoggerAnalyticsConnectorPlugin(
@@ -59,11 +65,10 @@ public final class SmartLoggerAnalyticsConnectorPlugin implements AnalyticsConne
 				.isNotNull(durationThresholdOpt);
 		//---
 		this.aggregatedByOpt = aggregatedByOpt;
-		// see Jakob Nielsen dhttps://www.nngroup.com/articles/response-times-3-important-limits/
+		// see Jakob Nielsen: https://www.nngroup.com/articles/response-times-3-important-limits/
 		durationThreshold = durationThresholdOpt.orElse(1000L);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void add(final TraceSpan span) {
 		Assertion.check().isNotNull(span);
@@ -85,7 +90,7 @@ public final class SmartLoggerAnalyticsConnectorPlugin implements AnalyticsConne
 		}
 
 		final Logger logger = LogManager.getLogger(span.getCategory());
-		ThreadContext.put("source", "smartLogger"); // to filter logs from original logs
+		ThreadContext.put("source", "smartLogger"); // lets a log config filter these logs
 		try {
 			if (span.getDurationMillis() > durationThreshold) {
 				logger.error(jsonObject.toString());
@@ -97,6 +102,7 @@ public final class SmartLoggerAnalyticsConnectorPlugin implements AnalyticsConne
 		}
 	}
 
+	// the search does not look inside a span of the category
 	private static void buildCountAndFullDurationByCategory(final TraceSpan span, final String category, final AggregatedResult aggregatedResult) {
 		span.getChildSpans()
 				.stream()

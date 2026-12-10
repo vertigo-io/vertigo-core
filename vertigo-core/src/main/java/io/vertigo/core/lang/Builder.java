@@ -18,19 +18,10 @@
 package io.vertigo.core.lang;
 
 /**
- * Builder interface for step by step object construction.
- * Implements the Builder pattern to create complex objects progressively.
- * Particularly useful for creating immutable objects with many optional parameters.
- * Provides a fluent API for better readability and maintainability.
+ * Collects the parts of an object step by step, then creates the object with build().
  *
  * @author pchretien
- * @param <T> Type of object to build
  */
 public interface Builder<T> {
-	/**
-	 * Builds and returns the final object.
-	 * 
-	 * @return Built object
-	 */
 	T build();
 }

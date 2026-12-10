@@ -24,7 +24,9 @@ import java.util.Set;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * TODO : à refaire?
+ * The params that give a value to each ${boot.xxx} of a YAML config.
+ * - getParam keeps the name of each param that it reads
+ *
  * @author pchretien
  */
 final class YamlConfigParams {
@@ -48,6 +50,7 @@ final class YamlConfigParams {
 		return properties.getProperty(paramName);
 	}
 
+	// TODO no code calls this method, so the node never reports a param that the YAML config does not use
 	Set<String> unreadProperties() {
 		keys.removeAll(readKeys);
 		return keys;

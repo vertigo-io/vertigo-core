@@ -28,11 +28,7 @@ import io.vertigo.core.node.definition.DefinitionProvider;
 import io.vertigo.core.param.Param;
 
 /**
- * The DefinitionProviderConfigBuilder defines the configuration of a definitionProvider.
- * A definition is composed of
- *  - a class that provides definitions
- *  - parameters
- *  - resources
+ * - each param name can appear once only, else build fails
  *
  * @author mlaroche
  */
@@ -42,11 +38,6 @@ public final class DefinitionProviderConfigBuilder implements Builder<Definition
 	private final List<DefinitionResourceConfig> myDefinitionResourceConfigs = new ArrayList<>();
 	private final List<Param> myParams = new ArrayList<>();
 
-	/**
-	 * Constructor.
-	 * @param definitionProviderClass the class of the definitionProvider
-	 */
-
 	DefinitionProviderConfigBuilder(final Class<? extends DefinitionProvider> definitionProviderClass) {
 		Assertion.check()
 				.isNotNull(definitionProviderClass);
@@ -54,12 +45,6 @@ public final class DefinitionProviderConfigBuilder implements Builder<Definition
 		myClass = definitionProviderClass;
 	}
 
-	/**
-	 * Adds definitions defined by a resource file.
-	 * @param resourceType Type of the resource
-	 * @param resourcePath Path of the resource
-	* @return this builder
-	 */
 	public DefinitionProviderConfigBuilder addDefinitionResource(final String resourceType, final String resourcePath) {
 		Assertion.check()
 				.isNotBlank(resourceType)
@@ -69,11 +54,6 @@ public final class DefinitionProviderConfigBuilder implements Builder<Definition
 		return this;
 	}
 
-	/**
-	 * Adds a param to this definitionProvider.
-	 * @param params the list of params
-	 * @return this builder
-	 */
 	public DefinitionProviderConfigBuilder addAllParams(final Param... params) {
 		Assertion.check()
 				.isNotNull(params);
@@ -82,11 +62,6 @@ public final class DefinitionProviderConfigBuilder implements Builder<Definition
 		return this;
 	}
 
-	/**
-	 * Adds a param to this definitionProvider.
-	 * @param param the param
-	 * @return this builder
-	 */
 	public DefinitionProviderConfigBuilder addParam(final Param param) {
 		Assertion.check()
 				.isNotNull(param);
@@ -95,7 +70,6 @@ public final class DefinitionProviderConfigBuilder implements Builder<Definition
 		return this;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public DefinitionProviderConfig build() {
 		return new DefinitionProviderConfig(

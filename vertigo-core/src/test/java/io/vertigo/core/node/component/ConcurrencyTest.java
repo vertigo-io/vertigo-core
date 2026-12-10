@@ -47,10 +47,7 @@ import io.vertigo.core.param.Param;
 import jakarta.inject.Inject;
 
 /**
- * Tests de concurrence pour valider le comportement thread-safe
- * de ComponentSpace, DefinitionSpace et AnalyticsManager.
- *
- * @author pchretien
+ * Many threads use the component space and the AnalyticsManager at the same time.
  */
 public final class ConcurrencyTest extends AbstractTestCaseJU5 {
 	private static final int THREAD_COUNT = 20;
@@ -103,7 +100,7 @@ public final class ConcurrencyTest extends AbstractTestCaseJU5 {
 			}));
 		}
 
-		// Demarre tous les threads simultanement
+		// All the threads start at the same time.
 		startLatch.countDown();
 
 		for (final Future<?> future : futures) {
@@ -125,7 +122,7 @@ public final class ConcurrencyTest extends AbstractTestCaseJU5 {
 				try {
 					startLatch.await();
 					for (int j = 0; j < ITERATIONS_PER_THREAD; j++) {
-						// BioManager.add utilise MathManager qui utilise MathPlugin
+						// BioManager.add uses MathManager. MathManager uses MathPlugin.
 						final int result = bioManager.add(1, 2, 3);
 						assertEquals(366, result);
 					}
@@ -160,7 +157,7 @@ public final class ConcurrencyTest extends AbstractTestCaseJU5 {
 						final int iteration = j;
 						analyticsManager.trace("test", "concurrentOp-" + threadId, tracer -> {
 							tracer.incMeasure("count", 1);
-							// Executer une operation reelle dans le tracer
+							// Run a real operation in the tracer.
 							final int result = mathManager.add(threadId, iteration);
 							tracer.setMeasure("result", result);
 						});
@@ -229,7 +226,7 @@ public final class ConcurrencyTest extends AbstractTestCaseJU5 {
 				try {
 					startLatch.await();
 					for (int j = 0; j < ITERATIONS_PER_THREAD; j++) {
-						// Mix de resolve, execution et analytics
+						// Resolve, run and trace in the same loop.
 						final BioManager bio = componentSpace.resolve(BioManager.class);
 						assertNotNull(bio);
 						assertTrue(componentSpace.contains("bioManager"));

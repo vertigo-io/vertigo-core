@@ -21,44 +21,32 @@ import java.time.Instant;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * A Metric represents a measurement or observation at a specific point in time.
+ * The value of a metric at a given instant, with the status of the measured operation.
+ *
+ * @param module can be null
+ * @param value can be null
  *
  * @author mlaroche, pchretien
  */
 public record Metric(
 		Instant measureInstant,
 		String name,
-		String module, // may be null for now
+		String module, // may be null
 		String feature,
-		Double value, // might be null
+		Double value, // may be null
 		Status status) {
 
-	/**
-	 * The status of a metric can be either SUCCESS or ERROR.
-	 */
 	public enum Status {
 		/**
-		 * The status is a success.
-		 * example : a mail successfully sent
+		 * The measured operation succeeded, for example a mail was sent.
 		 */
 		SUCCESS,
 		/**
-		 * The status is an error.
-		 * example : a mail failed to be sent
+		 * The measured operation failed, for example a mail was not sent.
 		 */
 		ERROR
 	}
 
-	/**
-	 * Constructor for Metric.
-	 *
-	 * @param measureInstant The instant at which the metric was measured.
-	 * @param name The name of the metric.
-	 * @param module The module associated with the metric. May be null.
-	 * @param feature The feature associated with the metric.
-	 * @param value The value of the metric. May be null.
-	 * @param status The status of the metric.
-	 */
 	public Metric {
 		Assertion.check()
 				.isNotNull(measureInstant)
@@ -67,11 +55,6 @@ public record Metric(
 				.isNotNull(status);
 	}
 
-	/**
-	 * Static method factory for creating a MetricBuilder.
-	 *
-	 * @return A new MetricBuilder instance.
-	 */
 	public static MetricBuilder builder() {
 		return new MetricBuilder();
 	}

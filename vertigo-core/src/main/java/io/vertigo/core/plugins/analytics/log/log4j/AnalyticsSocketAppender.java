@@ -31,6 +31,11 @@ import org.apache.logging.log4j.core.net.Protocol;
 
 import io.vertigo.core.lang.VSystemException;
 
+/**
+ * A log4j {@link SocketAppender} that writes through an {@link AnalyticsTcpSocketManager}.
+ *
+ * @author pchretien
+ */
 public class AnalyticsSocketAppender extends SocketAppender {
 
 	public AnalyticsSocketAppender(final String name, final Layout<? extends Serializable> layout, final Filter filter, final AbstractSocketManager manager, final boolean ignoreExceptions,
@@ -40,11 +45,9 @@ public class AnalyticsSocketAppender extends SocketAppender {
 	}
 
 	/**
-	 * Builds a AnalyticsSocketAppender.
-	 * <ul>
-	 * <li>Removed deprecated "delayMillis", use "reconnectionDelayMillis".</li>
-	 * <li>Removed deprecated "reconnectionDelay", use "reconnectionDelayMillis".</li>
-	 * </ul>
+	 * Builds an {@link AnalyticsSocketAppender}.
+	 * - without a layout or a name, build() logs an error and returns null
+	 * - a protocol other than TCP throws a VSystemException
 	 */
 	public static class Builder extends AbstractBuilder<Builder>
 			implements org.apache.logging.log4j.core.util.Builder<AnalyticsSocketAppender> {

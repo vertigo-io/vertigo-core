@@ -31,9 +31,6 @@ import io.vertigo.core.analytics.health.HealthStatus;
 import io.vertigo.core.node.config.ModuleConfig;
 import io.vertigo.core.node.config.NodeConfig;
 
-/**
- * @author mlaroche, pchretien, npiedeloup
- */
 public final class DaemonManagerTest extends AbstractTestCaseJU5 {
 
 	@Inject
@@ -55,6 +52,9 @@ public final class DaemonManagerTest extends AbstractTestCaseJU5 {
 				.build();
 	}
 
+	/**
+	 * The daemon fails at its first run, see {@link FakeComponent}.
+	 */
 	@Test
 	public void testSimple() throws Exception {
 		DaemonStat daemonStat = daemonManager.getStats().stream()
@@ -67,7 +67,7 @@ public final class DaemonManagerTest extends AbstractTestCaseJU5 {
 
 		assertEquals(0, fakeComponent.getExecutionCount());
 		// -----
-		Thread.sleep(5000); //soit deux execs
+		Thread.sleep(5000); //that is, two runs of the daemon
 
 		daemonStat = daemonManager.getStats().stream()
 				.filter(stat -> FakeComponent.SIMPLE_DAEMON_NAME.equals(stat.getDaemonName()))

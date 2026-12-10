@@ -26,13 +26,13 @@ import io.vertigo.core.impl.resource.ResourceResolverPlugin;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * URL resolution using the standard java.net.URL.
+ * {@link ResourceResolverPlugin} for a URL with any protocol: the resource can be on a remote host.
+ * - the plugin opens the URL and reads its first byte to check it
  *
  * @author npiedeloup
  */
 public final class UnsafeURLResourceResolverPlugin implements ResourceResolverPlugin {
 
-	/** {@inheritDoc} */
 	@Override
 	public URL resolve(final String resource) {
 		Assertion.check().isNotNull(resource);

@@ -19,16 +19,25 @@ package io.vertigo.core.node.definition;
 
 import io.vertigo.core.lang.Assertion;
 
+/**
+ * Base class of a {@link Definition}: it builds the {@link DefinitionId} from the name and from {@link DefinitionPrefix}.
+ *
+ * @author pchretien
+ */
 public abstract class AbstractDefinition<D extends Definition> implements Definition {
 	private final DefinitionId<D> definitionId;
 
+	/**
+	 * The class must carry {@link DefinitionPrefix}, and the name must start with this prefix.
+	 * After the prefix, the name continues in UpperCamelCase: 3 to 61 letters and digits in total.
+	 * An optional suffix can follow: '$', then 3 to 61 letters and digits in lowerCamelCase.
+	 */
 	protected AbstractDefinition(final String name) {
 		Assertion.check().isNotBlank(name);
 		//---
 		this.definitionId = new DefinitionId(name, this);
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public final DefinitionId<D> id() {
 		return definitionId;

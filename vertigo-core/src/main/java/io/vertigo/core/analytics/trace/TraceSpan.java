@@ -25,46 +25,24 @@ import java.util.regex.Pattern;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * A trace is composed of spans
- * A trace is trIggered by an app
- *
- * A span contains
- * - when : start, end, duration
- * - what : name, category
- * - data : measures, tags
- * - a list of child spans
- *
- * [when]
- * - start timestamp
- * - end timestamp
- *
- * [what]
- * - category (examples : sql, tasks)
- * - name (examples : /create/movies)
- *
- * [data]
- * - measures
- * - tags
- * - metadatas
- *
- * [span hierarchy]
- * - list of child spans (0..*)
+ * One immutable step of a trace, with its child spans.
+ * - when: the start and the end, in milliseconds since the epoch
+ * - what: the category, for example sql, and the name, for example /create/movies
+ * - data: the measures, the tags and the metadata
+ * - the category must match [a-z][a-z0-9]*
+ * - the names of the measures and of the tags must match [a-zA-Z][a-zA-Z0-9_-]+
  *
  * @author pchretien, npiedeloup
- * @version $Id: KProcess.java,v 1.8 2012/10/16 17:18:26 pchretien Exp $
  */
 public final class TraceSpan {
-	/**
-	 * REGEX used to define rules on category, measures and tags.
-	 */
 	private static final Pattern CATEGORY_REGEX = Pattern.compile("[a-z][a-z0-9]*");
 	private static final Pattern MEASURE_REGEX = Pattern.compile("[a-zA-Z][a-zA-Z0-9_-]+");
 	private static final Pattern TAG_REGEX = Pattern.compile("[a-zA-Z][a-zA-Z0-9_-]+");
 
 	public static final String CATEGORY_SEPARATOR = "/";
-	private final String category; //ex : sql, page....
+	private final String category; //for example: sql, page
 
-	private final String name; //what ex : accounts/search
+	private final String name; //for example: accounts/search
 
 	private final long start; //when
 	private final long end; //when
@@ -72,19 +50,8 @@ public final class TraceSpan {
 	private final Map<String, Double> measures;
 	private final Map<String, String> metadatas;
 	private final Map<String, String> tags;
-	private final List<TraceSpan> childSpans; //previously subProcesses
+	private final List<TraceSpan> childSpans;
 
-	/**
-	 * Constructor.
-	 *
-	 * @param category the category
-	 * @param name the name
-	 * @param start the start instant
-	 * @param end the end instant
-	 * @param measures the measures
-	 * @param tags the tags
-	 * @param childSpans the list of child spans (0..*)
-	 */
 	TraceSpan(
 			final String category,
 			final String name,
@@ -121,11 +88,7 @@ public final class TraceSpan {
 	}
 
 	/**
-	 * Static method factory for the span builder
-	 *
-	 * @param category the category
-	 * @param name the name
-	 * @return the span builder
+	 * The span starts now and ends when the builder builds it.
 	 */
 	public static TraceSpanBuilder builder(final String category, final String name) {
 		Assertion.check()
@@ -135,15 +98,6 @@ public final class TraceSpan {
 		return new TraceSpanBuilder(category, name);
 	}
 
-	/**
-	 * Static method factory for the span builder
-	 *
-	 * @param category the category
-	 * @param name the name
-	 * @param start the span start
-	 * @param end the span end
-	 * @return the span builder
-	 */
 	public static TraceSpanBuilder builder(final String category, final String name, final Instant start, final Instant end) {
 		Assertion.check()
 				.isNotBlank(category)
@@ -160,76 +114,48 @@ public final class TraceSpan {
 		}
 	}
 
-	/**
-	 * [what]
-	 *
-	 * @return the name
-	 */
 	public String getName() {
 		return name;
 	}
 
-	/**
-	 * @return the category
-	 */
 	public String getCategory() {
 		return category;
 	}
 
-	/**
-	 * @return the span duration (in milliseconds)
-	 */
 	public long getDurationMillis() {
 		return end - start;
 	}
 
 	/**
-	 * [when]
-	 *
-	 * @return the span start timestamp in Millis
+	 * @return the start, in milliseconds since the epoch
 	 */
 	public long getStart() {
 		return start;
 	}
 
 	/**
-	 * [when]
-	 *
-	 * @return the span end timestamp in Millis
+	 * @return the end, in milliseconds since the epoch
 	 */
 	public long getEnd() {
 		return end;
 	}
 
-	/**
-	 * @return the span measures
-	 */
 	public Map<String, Double> getMeasures() {
 		return measures;
 	}
 
-	/**
-	 * @return the span metadatas
-	 */
 	public Map<String, String> getMetadatas() {
 		return metadatas;
 	}
 
-	/**
-	 * @return the span tags
-	 */
 	public Map<String, String> getTags() {
 		return tags;
 	}
 
-	/**
-	 * @return the list of child spans
-	 */
 	public List<TraceSpan> getChildSpans() {
 		return childSpans;
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public String toString() {
 		return "{category :" + category + ", name :" + name + "}";

@@ -18,45 +18,32 @@
 package io.vertigo.core.analytics.trace;
 
 /**
- * This interface defines a collect tracer.
- * This tracer must be used to collect data traces.
+ * Adds measures, tags and metadata to the span of the current trace.
  *
  * @author pchretien, npiedeloup
  */
 public interface Tracer {
 	/**
-	 * Increments a measure (creates if not exists).
-	 * @param name the measure name
-	 * @param value the measure increment
-	 * @return this tracer
+	 * Adds the value to the measure. A new measure starts at zero.
+	 *
+	 * @param name must match [a-zA-Z][a-zA-Z0-9_-]+
 	 */
 	Tracer incMeasure(final String name, final double value);
 
 	/**
-	* Sets a value to the measure. (cleans if exists)
-	*
-	* You should use it when you have an exception. so you define explicitly one single value.
-	* @param name the name of the measure
-	* @param value the value of the measure
-	 * @return this tracer
-	*/
+	 * @param name must match [a-zA-Z][a-zA-Z0-9_-]+
+	 */
 	Tracer setMeasure(final String name, final double value);
 
 	/**
-	 * Sets a value to a specific metadata. (cleans if exists)
-	 *
-	 * @param name the name of the metadata
-	 * @param value the value of the metadata
-	 * @return this tracer
+	 * A blank value removes the metadata.
 	 */
 	Tracer setMetadata(final String name, final String value);
 
 	/**
-	 * Sets a value to a specific tag. (cleans if exists)
+	 * A blank value removes the tag.
 	 *
-	 * @param name the name of the tag
-	 * @param value the value of the tag
-	 * @return this tracer
+	 * @param name must match [a-zA-Z][a-zA-Z0-9_-]+
 	 */
 	Tracer setTag(final String name, final String value);
 }

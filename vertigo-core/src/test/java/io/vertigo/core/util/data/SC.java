@@ -17,9 +17,6 @@
  */
 package io.vertigo.core.util.data;
 
-/**
- * @author mlaroche
- */
 public class SC {
 
 	@SAnnotationA

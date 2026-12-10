@@ -36,10 +36,18 @@ import io.vertigo.core.node.component.amplifier.AmplifierMethodAnnotation;
 import io.vertigo.core.node.component.aspect.Aspect;
 import io.vertigo.core.node.component.aspect.AspectMethodInvocation;
 
+/**
+ * Creates the proxy of an {@link Amplifier}.
+ * - an annotation on the method, or else on the interface, selects the amplifier method
+ * - each method declared in the interface needs an amplifier method, or the creation fails
+ * - a call runs the aspects of the method first, then the amplifier method
+ *
+ * @author pchretien
+ */
 final class AmplifierFactory {
 
 	private AmplifierFactory() {
-		//private
+		// The class has only static methods.
 	}
 
 	static <C extends Amplifier> C createAmplifier(
@@ -129,7 +137,6 @@ final class AmplifierFactory {
 			this.proxyMethod = amplifierMethod;
 		}
 
-		/** {@inheritDoc} */
 		@Override
 		public Object proceed(final Object[] args) {
 			if (index < aspects.size()) {

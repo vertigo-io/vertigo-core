@@ -44,18 +44,17 @@ import io.vertigo.core.node.definition.loader.DefinitionSpaceLoader;
 import io.vertigo.core.node.definition.loader.DefinitionSpaceWritable;
 
 /**
- * The node class is the core of vertigo.
+ * Default {@link Node}: the constructor runs the boot, and {@link #close()} stops the node.
+ * - the state goes from STARTING to ACTIVE, then to STOPPING and CLOSED
+ * - only one node exists at a time in the JVM
+ *
  * @author pchretien
  */
 public final class AutoCloseableNode implements Node, AutoCloseable {
 	private enum State {
-		/** Components are starting*/
 		STARTING,
-		/** Components are started*/
 		ACTIVE,
-		/** Components are stopping*/
 		STOPPING,
-		/** App is closed, good bye !*/
 		CLOSED
 	}
 
@@ -63,7 +62,7 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 
 	private static final AtomicReference<Node> CURRENT_APP_REF = new AtomicReference<>();
 
-	//Start : used to have 'uptime'
+	// Used to compute the uptime.
 	private final Instant start;
 	private final NodeConfig nodeConfig;
 	private State state;
@@ -71,12 +70,15 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 	private final DefinitionSpaceWritable definitionSpaceWritable = new DefinitionSpaceWritable();
 	private final ComponentSpaceWritable componentSpaceWritable = new ComponentSpaceWritable();
 
-	//to be replaced by event ??
+	// An event may replace these hooks later.
 	private final List<Runnable> preActivateFunctions = new ArrayList<>();
 
 	/**
-	 * Constructor.
-	 * @param nodeConfig Application configuration
+	 * Runs the boot of the node.
+	 * - the boot loads the components, then loads the definitions
+	 * - then the boot starts the components, runs the initializers and runs the hooks
+	 * - when the boot fails, the node stops the started components and closes
+	 * - then the constructor throws an IllegalStateException
 	 */
 	public AutoCloseableNode(final NodeConfig nodeConfig) {
 		Assertion.check()
@@ -88,28 +90,27 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 		state = State.STARTING;
 		//--
 		try {
-			//-- 0. Start logger
+			//-- 0. Configure the logger
 			nodeConfig.bootConfig().logConfigOpt().ifPresent(AutoCloseableNode::initLog);
-			//-- 1. Loads all components
+			//-- 1. Load the components
 			loadComponents();
 			printComponents();
-			//-- 2. Loads all definitions
+			//-- 2. Load the definitions
 			loadDefinitions();
 
-			//--3. init (Init all Initializers and starts activeable components)
-			//-----3.a Starts activeable components
+			//--3. Start the components, then run the initializers
+			//-----3.a Start the Activeable components
 			componentSpaceWritable.start();
-			//-----3.b Init all Initializers
+			//-----3.b Run the initializers
 			/*
-			 * componentInitializers are created and the init() is called on each.
-			 * Notice :
-			 * these components are not registered in the componentSpace.
-			 * that's why this kind of component can't be activeable.
+			 * The node creates each initializer, then calls its init().
+			 * The node does not register the initializers in the component space.
+			 * For this reason, an initializer cannot be Activeable.
 			 */
 			initializeAllComponents();
 
-			//--4. App is active with a special hook
-			//-----4.a Hook  : post just in case
+			//--4. Run the hooks, then the node is active
+			//-----4.a Run the hooks
 			appPreActivate();
 			//-----4.b
 			state = State.ACTIVE;
@@ -120,13 +121,13 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 	}
 
 	private void loadComponents() {
-		//During boot there are no initializers, aspects, or definitions
-		//Creates and register all components (and aspects and Proxies).
-		//all components can be parameterized
+		// At this step, no initializer and no definition exists.
+		// The loader creates and registers the components, the aspects and the amplifier methods.
+		// Each component can receive params.
 		ComponentSpaceLoader.startLoading(componentSpaceWritable, nodeConfig.bootConfig().aspectPlugin())
-				//-- 1.a - BootStrap : create native components : ResourceManager, ParamManager, LocaleManager
+				//-- 1.a - Create the boot components, for example ResourceManager and ParamManager
 				.loadBootComponents(nodeConfig.bootConfig().coreComponentConfigs())
-				//-- 1.b - other components
+				//-- 1.b - Create the components of the modules
 				.loadAllComponentsAndAspects(nodeConfig.moduleConfigs())
 				.endLoading();
 	}
@@ -139,8 +140,8 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 	}
 
 	private void loadDefinitions() {
-		//-----a Loads all definitions provided by DefinitionProvider
-		//-----b Loads all definitions provided by components
+		//-----a Load the definitions of the definition providers of the modules
+		//-----b Load the definitions of the components that are definition providers
 		DefinitionSpaceLoader.startLoading(definitionSpaceWritable, componentSpaceWritable)
 				.loadDefinitions(nodeConfig.moduleConfigs())
 				.loadDefinitionsFromComponents()
@@ -166,10 +167,9 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 		definitionSpaceWritable.clear();
 	}
 
-	/** {@inheritDoc} */
 	@Override
 	public void close() {
-		//On error, try to cleanly close the started components.
+		// The constructor also calls this method when the boot fails, to stop the started components.
 		Assertion.check()
 				.isTrue(state == State.ACTIVE || state == State.STARTING, "App with a state '{0}' can not be be closed", state);
 		state = State.STOPPING;
@@ -178,7 +178,7 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 			appStop();
 		} catch (final Exception e) {
 			LOGGER.error("an error occurred when stopping", e);
-			//Regardless of the state, we fail on stop.
+			// Throw the error to the caller: the finally block still marks the node as closed.
 			throw WrappedException.wrap(e, "an error occurred when stopping");
 		} finally {
 			state = State.CLOSED;
@@ -198,13 +198,13 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 
 	@Override
 	public DefinitionSpace getDefinitionSpace() {
-		//We publish the Read Only version
+		// The caller gets only the read-only interface.
 		return definitionSpaceWritable;
 	}
 
 	@Override
 	public ComponentSpace getComponentSpace() {
-		//We publish the Read Only version
+		// The caller gets only the read-only interface.
 		return componentSpaceWritable;
 	}
 
@@ -232,9 +232,8 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 		} else {
 			Assertion.check()
 					.isTrue(new File(log4jFileName).exists(), "Log4j configuration file: {0} not found", log4jFileName);
-			// With configureAndWatch (uses an anonymous thread)
-			// the log4j config file can be modified at runtime
-			// but in case of hot-deploy, the thread remains which can cause issues.
+			// configureAndWatch is not used: it starts an anonymous thread that reloads the log4j file at runtime.
+			// After a hot-deploy, this thread stays alive and causes problems.
 			Configurator.initialize("definedLog4jContext", null, log4jFileName);
 			LogManager.getRootLogger().info("Log4J configuration loaded (file): {}", log4jFileName);
 		}
@@ -254,14 +253,11 @@ public final class AutoCloseableNode implements Node, AutoCloseable {
 		CURRENT_APP_REF.set(null);
 	}
 
-	/**
-	 * @return Application
-	 */
 	static Node getCurrentApp() {
 		final Node node = CURRENT_APP_REF.get();
 		Assertion.check()
 				.isNotNull(node, "node has not been started");
-		//no synchronized for perf purpose
+		// No synchronized block, for performance: the AtomicReference is enough.
 		return node;
 	}
 

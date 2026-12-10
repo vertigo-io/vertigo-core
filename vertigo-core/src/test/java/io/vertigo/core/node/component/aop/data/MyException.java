@@ -17,9 +17,6 @@
  */
 package io.vertigo.core.node.component.aop.data;
 
-/**
- * @author prahmoune
- */
 public final class MyException extends Exception {
 
 	private static final long serialVersionUID = 5924343359294722683L;

@@ -24,19 +24,16 @@ import java.lang.annotation.Target;
 
 import io.vertigo.core.node.component.amplifier.AmplifierMethodAnnotation;
 
+/**
+ * Marks an amplifier method that {@link AggregatorAmplifierMethod} runs.
+ */
 @Target({ ElementType.METHOD })
 @Retention(RetentionPolicy.RUNTIME)
 @AmplifierMethodAnnotation
-
-/**
- * This annotation is used to mark a method that will be proxied.
- *
- * @author pchretien
- */
 public @interface AggregatorAnnotation {
 
 	/**
-	 * @return the operation that will be applied to the args of the method
+	 * @return the operation to apply to the args of the method
 	 */
 	AggregatorOperation operation();
 }

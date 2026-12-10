@@ -30,9 +30,6 @@ import io.vertigo.core.plugins.param.properties.PropertiesParamPlugin;
 import io.vertigo.core.plugins.param.xml.XmlParamPlugin;
 import io.vertigo.core.plugins.resource.classpath.ClassPathResourceResolverPlugin;
 
-/**
- * @author prahmoune
- */
 public final class MultiParamManagerTest extends AbstractParamManagerTest {
 
 	@Override

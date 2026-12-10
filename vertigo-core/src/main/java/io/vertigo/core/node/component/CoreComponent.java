@@ -18,50 +18,17 @@
 package io.vertigo.core.node.component;
 
 /**
- * A core-component is one of the key concepts of vertigo.
- * 
- * A core-component 
- * - is thread safe
- * - has parameters 
- * - a state
- * - offers services (technical or business)
- * 
- * There are 4 types of core-component
- *  - Component
- *  - Plugin 
- *  - Connector 
- *  - Amplifier 
- *  
- * Each core-component 
- *  - can be Activeable
- *  - can have aspects
- *  - can have parameters
- *  
- *  
- *              +----------+----------+--------+------------------------
- *              |    API   |  IMPL    | Scope  | ...can be injected 
- *  +-----------+----------+----------+--------+------------------------
- *  | Component | optional | required | node    | in all core-components
- *  +-----------+----------+----------+--------+------------------------
- *  | Amplifier | required | no       | node    | in all core-components
- *  +-----------+----------+----------+---------------------------------
- *  | Plugin    | required | required | module | only in components
- *  +-----------+----------+----------+--------+------------------------
- *  | Connector | no       | required | node    | in all core-components 
- *  +-----------+----------+----------+---------------------------------
- *  
- *  Each core-component must be defined in a specific module.
- *  A plugin is a kind of private component (with a module scope),  
- *  it's used to abstract the way to bridge a specific java library.
- *  So, plugins concentrate all the dependencies. 
- *  This facilitates the evolutions when a version of a library is updated. 
- *  
- *  notes : 
- *  A "manager" is a special marker used to identify technical components created in vertigo.
- *  Each module can define its own type of component. 
- *  For example "webServices" may be the root of all webServices..
- *  This approach is very useful to define a semantic structure of all the components.
- *  
+ * The common type of all the components of a node: {@link Component}, {@link Plugin}, {@link Connector} and {@link Amplifier}.
+ * - a component gives technical or business services, and it must be thread-safe
+ * - a component can be Activeable, can have aspects and can receive params
+ * - each component belongs to one module
+ * - a Component has an impl, and its API is optional
+ * - an Amplifier has an API and no impl: the node creates a proxy
+ * - a Plugin has an API and an impl, and a component of its module must inject it
+ * - a Connector has an impl, and its API is optional
+ * - a plugin hides a specific library, so a new version of this library changes only the plugin
+ * - a marker type, such as {@link Manager}, groups the components of one kind
+ *
  * @author pchretien
  */
 public sealed interface CoreComponent permits Component, Plugin, Connector, Amplifier {

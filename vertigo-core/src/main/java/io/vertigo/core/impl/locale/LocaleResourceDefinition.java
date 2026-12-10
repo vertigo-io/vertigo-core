@@ -23,7 +23,10 @@ import io.vertigo.core.node.definition.AbstractDefinition;
 import io.vertigo.core.node.definition.DefinitionPrefix;
 
 /**
- * Definition for a locale resource (enum or explicit array of LocaleMessageKey).
+ * Links a resource bundle to its message keys.
+ * - when the {@link LocaleManagerImpl} starts, it adds the messages of each definition
+ *
+ * @author pchretien
  */
 @DefinitionPrefix(LocaleResourceDefinition.PREFIX)
 public final class LocaleResourceDefinition extends AbstractDefinition<LocaleResourceDefinition> {
@@ -33,7 +36,8 @@ public final class LocaleResourceDefinition extends AbstractDefinition<LocaleRes
 	private final LocaleMessageKey[] keys;
 
 	/**
-	 * Constructor for enum-based resource. baseName is deduced from class canonical name.
+	 * The base name of the bundle is the canonical name of the enum.
+	 * So the properties files of the bundle are in the package of the enum.
 	 */
 	public <E extends Enum<E> & LocaleMessageKey> LocaleResourceDefinition(final Class<E> resourceClass) {
 		super(buildName(resourceClass));
@@ -44,7 +48,8 @@ public final class LocaleResourceDefinition extends AbstractDefinition<LocaleRes
 	}
 
 	/**
-	 * Constructor for explicit array of keys (non-enum resource).
+	 * @param name the name starts with {@link #PREFIX}
+	 * @param baseName the base name of the resource bundle, as in io.vertigo.MyResources
 	 */
 	public LocaleResourceDefinition(final String name, final String baseName, final LocaleMessageKey[] keys) {
 		super(name);
@@ -55,6 +60,7 @@ public final class LocaleResourceDefinition extends AbstractDefinition<LocaleRes
 		this.keys = keys;
 	}
 
+	// the hash code avoids a clash between two enums with the same simple name
 	private static String buildName(final Class<?> resourceClass) {
 		return PREFIX + resourceClass.getSimpleName()
 				+ "$h" + Integer.toHexString(resourceClass.hashCode());

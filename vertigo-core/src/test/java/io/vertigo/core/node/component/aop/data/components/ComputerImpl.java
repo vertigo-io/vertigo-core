@@ -20,14 +20,9 @@ package io.vertigo.core.node.component.aop.data.components;
 import io.vertigo.core.node.component.aop.data.aspects.OneMore;
 import io.vertigo.core.node.component.aop.data.aspects.TenMore;
 
-/**
- * @author prahmoune
- */
 public class ComputerImpl implements Computer {
 
-	/**
-	 * On ajoute un Modifier AOP pour fausser le calcul !
-	 */
+	// The aspect OneMore changes the result on purpose.
 	@Override
 	@OneMore
 	public int sum(final int i, final int j) {

@@ -24,15 +24,12 @@ import java.lang.annotation.Target;
 
 import io.vertigo.core.node.component.amplifier.AmplifierMethodAnnotation;
 
+/**
+ * Marks an amplifier method that {@link TrueAmplifierMethod} runs.
+ */
 @Target({ ElementType.METHOD })
 @Retention(RetentionPolicy.RUNTIME)
 @AmplifierMethodAnnotation
-
-/**
- * This annotation is used to mark a method that will be proxied.
- *
- * @author pchretien
- */
 public @interface TrueProxyAnnotation {
 	// nothing
 }

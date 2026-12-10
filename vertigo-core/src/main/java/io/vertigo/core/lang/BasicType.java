@@ -23,46 +23,23 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Core type system for Vertigo platform.
- * Defines fundamental data types with built-in:
- * - Primitive and wrapper types (Integer, Double, Boolean)
- * - Common objects (String, BigDecimal)
- * - Date/Time types (LocalDate, Instant)
- * - Stream handling (DataStream)
- * 
- * Supports type categorization and validation.
+ * The basic types of Vertigo, each with its Java class.
  *
  * @author pchretien
  */
 public enum BasicType {
-	/** Integer type. */
 	Integer(Integer.class),
-	/** Double type. */
 	Double(Double.class),
-	/** Boolean type. */
 	Boolean(Boolean.class),
-	/** String type. */
 	String(String.class),
-	/** LocalDate type. */
 	LocalDate(LocalDate.class),
-	/** Instant type. */
 	Instant(Instant.class),
-	/** BigDecimal type. */
 	BigDecimal(java.math.BigDecimal.class),
-	/** Long type. */
 	Long(Long.class),
-	/** DataStream type. */
 	DataStream(DataStream.class);
 
-	/**
-	 * The java class wrapped by this basic type.
-	 */
 	private final Class<?> javaClass;
 
-	/**
-	 * Creates a basic type with its Java class.
-	 * @param javaClass Corresponding Java class
-	 */
 	BasicType(final Class<?> javaClass) {
 		Assertion.check().isNotNull(javaClass);
 		//-----
@@ -70,8 +47,7 @@ public enum BasicType {
 	}
 
 	/**
-	 * Checks if type represents date/time data.
-	 * @return true for LocalDate and Instant types
+	 * Returns true for LocalDate and Instant.
 	 */
 	public boolean isAboutDate() {
 		return this == BasicType.LocalDate
@@ -79,8 +55,7 @@ public enum BasicType {
 	}
 
 	/**
-	 * Checks if type represents numeric data.
-	 * @return true for Integer, Double, BigDecimal and Long types
+	 * Returns true for Integer, Long, Double and BigDecimal.
 	 */
 	public boolean isNumber() {
 		return this == BasicType.Double
@@ -89,10 +64,6 @@ public enum BasicType {
 				|| this == BasicType.Integer;
 	}
 
-	/**
-	 * Static map for O(1) lookup of Java class to BasicType.
-	 * Includes both wrapper and primitive types.
-	 */
 	private static final Map<Class<?>, BasicType> CLASS_TO_TYPE = Map.ofEntries(
 			Map.entry(Integer.class, BasicType.Integer),
 			Map.entry(int.class, BasicType.Integer),
@@ -108,20 +79,14 @@ public enum BasicType {
 			Map.entry(long.class, BasicType.Long),
 			Map.entry(DataStream.class, BasicType.DataStream));
 
-	/**
-	 * Gets the Java class for this type.
-	 * @return Corresponding Java class
-	 */
 	public Class<?> getJavaClass() {
 		return javaClass;
 	}
 
 	/**
-	 * Finds BasicType for a Java class.
-	 * Handles both primitive and wrapper types.
+	 * The primitive classes int, long, double and boolean give the type of their wrapper.
 	 *
-	 * @param type Java class to check
-	 * @return Optional containing matching BasicType if found
+	 * @return empty when the class has no basic type
 	 */
 	public static Optional<BasicType> of(final Class<?> type) {
 		Assertion.check().isNotNull(type);

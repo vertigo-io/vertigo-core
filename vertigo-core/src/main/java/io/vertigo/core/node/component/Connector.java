@@ -18,14 +18,10 @@
 package io.vertigo.core.node.component;
 
 /**
- * A connector is a particular core-component.
- * A connector bridge to dedicated library or product but with no purpose in mind.
- * A connector is only used by plugins to implement specific functions via the dedicated library.
- *
- * All connectors MUST BE thread safe.
- * Connectors are singletons.
- *
- * As a connector is a core-component, it can own component's behaviors such as Activeable.
+ * A component that gives the client of a library or a product, with no business purpose.
+ * - a plugin uses a connector to implement its functions with this library
+ * - a connector must be thread-safe, because all its users share one instance
+ * - a connector can be Activeable
  *
  * @author mlaroche
  */
@@ -34,10 +30,9 @@ public non-sealed interface Connector<C> extends CoreComponent {
 	String DEFAULT_CONNECTOR_NAME = "main";
 
 	/**
-	 * A connector might need to define its name to be findable by plugin and to differentiate multiple instance of the same connector.
-	 * For example, I know that my plugin needs a connection to the "secondary" database.
-	 * "main" is the default but connector can have a different strategy, for example via a @ParamValue parameter in it's constructor
-	 * @return the name of the connector
+	 * A plugin uses this name to find one connector among several instances of the same connector, for example the "secondary" database.
+	 * The default is {@link #DEFAULT_CONNECTOR_NAME}.
+	 * A connector can take another name from a param, for example with {@link io.vertigo.core.param.ParamValue}.
 	 */
 	default String getName() {
 		return DEFAULT_CONNECTOR_NAME;

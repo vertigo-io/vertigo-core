@@ -73,14 +73,14 @@ public final class AspectTest extends AbstractTestCaseJU5 {
 	@Test
 	public void testOneMoreOnMethod() {
 		final Computer comp = getApp().getComponentSpace().resolve(Computer.class);
-		//On vérifie que l'intercepteur ajoute bien 1 à la somme de 2+3
+		//The aspect OneMore adds 1 to the sum of 2 and 3.
 		assertEquals(6, comp.sum(2, 3));
 	}
 
 	@Test
 	public void testOneMoreOnClass() {
 		final F f = getApp().getComponentSpace().resolve(F.class);
-		//On vérifie que l'intercepteur ajoute bien 1 à la somme de 2+3
+		//The aspect OneMore on the class adds 1 to each method. The aspects on a method add their value too.
 		assertEquals(11, f.getValue(10));
 		assertEquals(12, f.getValue2(10));
 		assertEquals(22, f.getValue3(10));
@@ -90,16 +90,16 @@ public final class AspectTest extends AbstractTestCaseJU5 {
 	@Test
 	public void testOneMoreOnConstructorInjectedComponent() {
 		final G g = getApp().getComponentSpace().resolve(G.class);
-		//On vérifie que l'aspect s'applique sur un composant injecté par constructeur
+		//The aspect applies to a component with a dependency injected by constructor.
 		assertEquals(11, g.getValue(10));
-		//On vérifie que la dépendance injectée par constructeur est bien portée par le proxy
+		//The proxy keeps the dependency injected by constructor.
 		assertEquals(6, g.sumByComputer(2, 3));
 	}
 
 	@Test
 	public void testOneMoreTenMore() {
 		final Computer comp = getApp().getComponentSpace().resolve(Computer.class);
-		//On vérifie que l'intercepteur ajoute bien 1 à la somme de 2+3
+		//The aspects OneMore and TenMore add 1 and 10 to the product of 2 and 3.
 		assertEquals(17, comp.multi(2, 3));
 	}
 
@@ -107,11 +107,11 @@ public final class AspectTest extends AbstractTestCaseJU5 {
 	public void testUnwrapp() {
 		final AspectPlugin aopPlugin = getApp().getNodeConfig().bootConfig().aspectPlugin();
 		final F f = getApp().getComponentSpace().resolve(F.class);
-		// Il y a des aspects sur la classe donc elle doit être dewrappable
+		// The class F has aspects, so the node gives a proxy. The method unwrap gives back F.
 		assertNotEquals(F.class.getName(), f.getClass().getName());
 		assertEquals(F.class.getName(), aopPlugin.unwrap(f).getClass().getName());
 
-		// Il y a pas d'aspect
+		// The class A has no aspect.
 		final A myA = getApp().getComponentSpace().resolve(A.class);
 		assertEquals(A.class.getName(), myA.getClass().getName());
 		assertEquals(A.class.getName(), aopPlugin.unwrap(myA).getClass().getName());

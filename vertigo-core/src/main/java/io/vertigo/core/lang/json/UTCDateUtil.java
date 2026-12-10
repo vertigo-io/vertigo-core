@@ -34,15 +34,15 @@ import com.google.gson.JsonParseException;
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Utility class for handling UTC date conversions in JSON processing.
- * Supports multiple date formats:
- * - ISO8601 (primary)
- * - RFC 822/1123
- * - RFC 850/1036
- * Handles both Date and Instant types with timezone awareness.
+ * Formats and parses the dates of JSON, in UTC.
+ * - the output format is ISO8601 with milliseconds: yyyy-MM-dd'T'HH:mm:ss.SSS'Z'
+ * - the parse also accepts ISO8601 without milliseconds, RFC 1123 and RFC 1036
+ *
+ * @author pchretien
  */
 public final class UTCDateUtil {
 
+	// the first format is also the output format
 	private static final String[] INPUT_DATE_FORMATS = new String[] {
 			"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", //ISO8601
 			"yyyy-MM-dd'T'HH:mm:ss'Z'", //ISO8601
@@ -56,11 +56,9 @@ public final class UTCDateUtil {
 	}
 
 	/**
-	 * Formats date to ISO8601 UTC string.
-	 * Preserves date truncation information.
-	 * 
-	 * @param date Date to format
-	 * @return UTC date string in ISO8601 format
+	 * Formats the date in UTC.
+	 * But a date at midnight in the time zone of the JVM stays in this time zone.
+	 * The result then ends with T00:00:00.000Z, so the day does not change.
 	 */
 	public static String formatISO8601(final Date date) {
 		Assertion.check().isNotNull(date);
@@ -69,12 +67,6 @@ public final class UTCDateUtil {
 		return createDateFormat(INPUT_DATE_FORMATS[0], isTruncatedDate(date)).format(date);
 	}
 
-	/**
-	 * Formats Instant to ISO8601 UTC string.
-	 * 
-	 * @param instant Instant to format
-	 * @return UTC string in ISO8601 format
-	 */
 	public static String formatInstantISO8601(final Instant instant) {
 		Assertion.check().isNotNull(instant);
 		//---
@@ -83,12 +75,8 @@ public final class UTCDateUtil {
 	}
 
 	/**
-	 * Parses UTC date string to Date.
-	 * Attempts multiple format patterns in order.
-	 * 
-	 * @param inputDate UTC date string
-	 * @return Parsed Date object
-	 * @throws JsonParseException if date format is not supported
+	 * A string that ends with T00:00:00.000Z gives midnight in the time zone of the JVM, not in UTC.
+	 * Throws a JsonParseException when no format matches.
 	 */
 	public static Date parse(final String inputDate) {
 		Assertion.check().isNotBlank(inputDate);
@@ -98,19 +86,16 @@ public final class UTCDateUtil {
 			try {
 				return createDateFormat(format, isTruncatedDate).parse(inputDate);
 			} catch (final ParseException e) {
-				//nothing
+				//try the next format
 			}
 		}
 		throw new JsonParseException("Unsupported Date format " + inputDate);
 	}
 
 	/**
-	 * Parses date string to Instant.
-	 * Attempts multiple format patterns in order.
-	 * 
-	 * @param inputDate Date string to parse
-	 * @return Parsed Instant object
-	 * @throws JsonParseException if date format is not supported
+	 * Accepts the formats of {@link #parse}, always in UTC.
+	 * The RFC formats read the names of days and months in the locale of the JVM.
+	 * Throws a JsonParseException when no format matches.
 	 */
 	public static Instant parseInstant(final String inputDate) {
 		Assertion.check().isNotBlank(inputDate);
@@ -119,7 +104,7 @@ public final class UTCDateUtil {
 			try {
 				return Instant.from(DateTimeFormatter.ofPattern(format).withZone(ZoneId.of("UTC")).parse(inputDate));
 			} catch (final DateTimeParseException e) {
-				//nothing
+				//try the next format
 			}
 		}
 		throw new JsonParseException("Unsupported Instant format " + inputDate);
@@ -133,6 +118,7 @@ public final class UTCDateUtil {
 		return simpleDateFormat;
 	}
 
+	// a truncated date has no time: it is at midnight in the time zone of the JVM
 	private static boolean isTruncatedDate(final Date date) {
 		final Calendar calendar = Calendar.getInstance();
 		calendar.setTime(date);

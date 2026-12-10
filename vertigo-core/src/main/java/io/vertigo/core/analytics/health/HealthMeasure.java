@@ -15,33 +15,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/**
- *
- */
 package io.vertigo.core.analytics.health;
 
 import io.vertigo.core.lang.Assertion;
 
 /**
- * Represents the result of a health check measurement.
- * Contains status and optional explanatory message.
- * 
- * Example: Database ping response with status and latency info
+ * The status that a health check gives, with an optional message.
+ *
+ * @param message an explanation of the status, can be null
  *
  * @author jmforhan
- *
- * @param status Health check result status
- * @param message Optional explanation (required for non-GREEN status)
  */
 public record HealthMeasure(
 		HealthStatus status,
 		String message //may be null
 ) {
 
-	/**
-	 * Creates the builder.
-	 * @return the builder
-	 */
 	public static HealthMeasureBuilder builder() {
 		return new HealthMeasureBuilder();
 	}

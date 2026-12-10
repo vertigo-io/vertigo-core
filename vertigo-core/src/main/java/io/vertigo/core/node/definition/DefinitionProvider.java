@@ -22,22 +22,23 @@ import java.util.List;
 import io.vertigo.core.node.config.DefinitionResourceConfig;
 
 /**
- * Provides a list of definitions through an iterable.
- * @author pchretien
+ * Gives definitions to the node, when the node starts.
+ * - a module declares a definition provider in its config, or a component implements this interface
  *
+ * @author pchretien
  */
 public interface DefinitionProvider {
 
 	/**
-	 * Return a list of definitions with a set of already known definitions
-	 * @param definitionSpace the actual definitionSpace with a readOnly access
-	 * @return the list of new definition to register
+	 * Gives one supplier for each new definition.
+	 * The node calls each supplier in the order of the list, and registers its definition at once.
+	 * So a supplier can resolve the definitions that the node registered before it.
 	 */
 	List<DefinitionSupplier> get(final DefinitionSpace definitionSpace);
 
 	/**
-	 * Adds a new definitionResourceConfig to the provider to read definitions
-	 * @param definitionResourceConfig a new resource to read
+	 * The node calls this method for each resource that the config gives to this provider, before {@link #get(DefinitionSpace)}.
+	 * Does nothing by default.
 	 */
 	default void addDefinitionResourceConfig(final DefinitionResourceConfig definitionResourceConfig) {
 		// nothing by default
