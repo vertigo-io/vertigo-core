@@ -127,14 +127,28 @@ public final class FileUtil {
 	}
 
 	/**
-	 * Copie le contenu d'un flux d'entrée vers un fichier de sortie.
+	 * Copies the content of an input stream into a file, an existing file is replaced.
+	 * A failed copy leaves no partial file : the file is deleted and the error of the copy is thrown.
 	 *
-	 * @param in flux d'entrée
-	 * @param file fichier de sortie
-	 * @throws IOException Erreur d'entrée/sortie
+	 * @param in input stream (not closed)
+	 * @param file output file
+	 * @throws IOException if the copy fails
 	 */
 	public static void copy(final InputStream in, final File file) throws IOException {
-		Files.copy(in, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+		Assertion.check()
+				.isNotNull(in)
+				.isNotNull(file);
+		//---
+		try {
+			Files.copy(in, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+		} catch (final IOException | RuntimeException e) {
+			try {
+				Files.deleteIfExists(file.toPath());
+			} catch (final IOException | RuntimeException deleteException) {
+				e.addSuppressed(deleteException);
+			}
+			throw e;
+		}
 	}
 
 	/**
