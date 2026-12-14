@@ -15,6 +15,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 - **[Core] FileUtil.checkUserFileName also refuses an empty name, a name holding a colon (:) and a name starting with a dot ; add FileUtil.isUserFileName holding the same rule**
 - **[Core] FileUtil.copy leaves no partial file when the copy fails : the file is deleted and the error of the copy is thrown**
 - [Core] Add AspectMethodInvocation.getTargetClass : the class of the called component, an aspect can read the annotations of this class
+- [Core] Fix typos in the German messages of the LocaleManager tests
 
 more to come :)
 
