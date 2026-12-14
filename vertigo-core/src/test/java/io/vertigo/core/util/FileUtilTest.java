@@ -40,4 +40,23 @@ public final class FileUtilTest {
 		Assertions.assertThrows(IllegalStateException.class, () -> FileUtil.checkUserPath("../test.txt\0"));
 	}
 
+	@Test
+	public void testCheckUserFileName() {
+		Assertions.assertTrue(FileUtil.isUserFileName("test.txt"));
+		Assertions.assertTrue(FileUtil.isUserFileName("my test..v2.txt"));
+		Assertions.assertDoesNotThrow(() -> FileUtil.checkUserFileName("test.txt"));
+
+		Assertions.assertFalse(FileUtil.isUserFileName(""));
+		Assertions.assertFalse(FileUtil.isUserFileName("."));
+		Assertions.assertFalse(FileUtil.isUserFileName(".."));
+		Assertions.assertFalse(FileUtil.isUserFileName(".hidden"));
+		Assertions.assertFalse(FileUtil.isUserFileName("my/test.txt"));
+		Assertions.assertFalse(FileUtil.isUserFileName("my\\test.txt"));
+		Assertions.assertFalse(FileUtil.isUserFileName("c:test.txt"));
+		Assertions.assertFalse(FileUtil.isUserFileName("test.txt:stream"));
+		Assertions.assertFalse(FileUtil.isUserFileName("test.txt\0.pdf"));
+		Assertions.assertThrows(IllegalStateException.class, () -> FileUtil.checkUserFileName(".hidden"));
+		Assertions.assertThrows(IllegalStateException.class, () -> FileUtil.checkUserFileName(""));
+	}
+
 }

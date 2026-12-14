@@ -10,6 +10,10 @@ more to come :)
 
 Running 4.5.1-SNAPSHOT - 2027-XX-XX
 ----------------------
+[Migration help](https://github.com/vertigo-io/vertigo/wiki/Vertigo-Migration-Guide#from-450-to-451)
+
+- **[Core] FileUtil.checkUserFileName also refuses an empty name, a name holding a colon (:) and a name starting with a dot ; add FileUtil.isUserFileName holding the same rule**
+
 more to come :)
 
 

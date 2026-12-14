@@ -192,7 +192,7 @@ public final class FileUtil {
 	}
 
 	/**
-	 * Check a filePath send by a user.
+	 * Check a filePath sent by a user.
 	 *
 	 * @param userPath Path to check
 	 */
@@ -203,15 +203,31 @@ public final class FileUtil {
 	}
 
 	/**
-	 * Check a filename send by a user.
+	 * Check a filename sent by a user.
 	 *
 	 * @param userFileName FileName to check
+	 * @see #isUserFileName(String)
 	 */
 	public static void checkUserFileName(final String userFileName) {
-		Assertion.check().isTrue(userFileName.indexOf('\\') == -1 //Windows path_separator
+		Assertion.check().isTrue(isUserFileName(userFileName), USER_CHECK_ERROR_MSG);
+	}
+
+	/**
+	 * Tells if a filename sent by a user is a simple file name :
+	 * not empty, without path separator, without drive or stream separator (:), without char 0 and not starting with a dot.
+	 *
+	 * @param userFileName FileName to check
+	 * @return if this filename is accepted
+	 */
+	public static boolean isUserFileName(final String userFileName) {
+		Assertion.check().isNotNull(userFileName);
+		//---
+		return !userFileName.isEmpty()
+				&& userFileName.indexOf('\\') == -1 //Windows path_separator
 				&& userFileName.indexOf('/') == -1 //Linux path_separator
-				&& userFileName.indexOf((char) 0) == -1, //char 0
-				USER_CHECK_ERROR_MSG);
+				&& userFileName.indexOf(':') == -1 //Windows drive or stream separator
+				&& userFileName.indexOf((char) 0) == -1 //char 0
+				&& userFileName.charAt(0) != '.'; //no hidden file, no relative path
 	}
 
 	public static String sanitizeFileName(final String fileName) {
