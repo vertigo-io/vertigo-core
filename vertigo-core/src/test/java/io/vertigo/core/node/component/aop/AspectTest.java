@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import io.vertigo.core.AbstractTestCaseJU5;
 import io.vertigo.core.node.component.AspectPlugin;
 import io.vertigo.core.node.component.aop.data.MyException;
+import io.vertigo.core.node.component.aop.data.aspects.ClassNameAspect;
 import io.vertigo.core.node.component.aop.data.aspects.OneMoreAspect;
 import io.vertigo.core.node.component.aop.data.aspects.TenMoreAspect;
 import io.vertigo.core.node.component.aop.data.components.A;
@@ -37,6 +38,8 @@ import io.vertigo.core.node.component.aop.data.components.C;
 import io.vertigo.core.node.component.aop.data.components.Computer;
 import io.vertigo.core.node.component.aop.data.components.ComputerImpl;
 import io.vertigo.core.node.component.aop.data.components.F;
+import io.vertigo.core.node.component.aop.data.components.G;
+import io.vertigo.core.node.component.aop.data.components.H;
 import io.vertigo.core.node.config.ModuleConfig;
 import io.vertigo.core.node.config.NodeConfig;
 
@@ -51,6 +54,7 @@ public final class AspectTest extends AbstractTestCaseJU5 {
 				.addModule(ModuleConfig.builder("aspects")
 						.addAspect(OneMoreAspect.class)
 						.addAspect(TenMoreAspect.class)
+						.addAspect(ClassNameAspect.class)
 						.build())
 				.addModule(ModuleConfig.builder("components")
 						.addComponent(Computer.class, ComputerImpl.class)
@@ -58,6 +62,8 @@ public final class AspectTest extends AbstractTestCaseJU5 {
 						.addComponent(B.class, BImpl.class)
 						.addComponent(C.class)
 						.addComponent(F.class)
+						.addComponent(G.class)
+						.addComponent(H.class)
 						.build())
 				.build();
 	}
@@ -90,6 +96,13 @@ public final class AspectTest extends AbstractTestCaseJU5 {
 		final Computer comp = getApp().getComponentSpace().resolve(Computer.class);
 		//On vérifie que l'intercepteur ajoute bien 1 à la somme de 2+3
 		assertEquals(17, comp.multi(2, 3));
+	}
+
+	@Test
+	public void testTargetClass() {
+		//the aspect reads the class of the called component, not the declaring class of the method
+		assertEquals("G", getApp().getComponentSpace().resolve(G.class).getClassName());
+		assertEquals("H", getApp().getComponentSpace().resolve(H.class).getClassName());
 	}
 
 	@Test

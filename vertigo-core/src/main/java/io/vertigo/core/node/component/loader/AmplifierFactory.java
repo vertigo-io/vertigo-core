@@ -60,6 +60,7 @@ final class AmplifierFactory {
 	}
 
 	private static final class MyInvocationHandler implements InvocationHandler {
+		private final Class<? extends CoreComponent> intf;
 		private final Map<Method, AmplifierMethod> proxyMethodsByMethod;
 		private final Map<Method, List<Aspect>> aspectsByMethod;
 
@@ -70,6 +71,7 @@ final class AmplifierFactory {
 			Assertion.check()
 					.isNotNull(proxyMethods);
 			//---
+			this.intf = intf;
 			proxyMethodsByMethod = Arrays.stream(intf.getDeclaredMethods())
 					.collect(Collectors.toMap(Function.identity(),
 							method -> findProxyMethod(method, proxyMethods)));
@@ -85,7 +87,7 @@ final class AmplifierFactory {
 					.isNotNull(instance)
 					.isNotNull(method);
 			//---
-			return new MyMethodInvocation(method,
+			return new MyMethodInvocation(intf, method,
 					aspectsByMethod.getOrDefault(method, Collections.emptyList()),
 					proxyMethodsByMethod.get(method))
 							.proceed(args);
@@ -110,20 +112,24 @@ final class AmplifierFactory {
 	}
 
 	private static final class MyMethodInvocation implements AspectMethodInvocation {
+		private final Class<? extends CoreComponent> intf;
 		private final List<Aspect> aspects;
 		private final Method method;
 		private int index;
 		private final AmplifierMethod proxyMethod;
 
 		private MyMethodInvocation(
+				final Class<? extends CoreComponent> intf,
 				final Method method,
 				final List<Aspect> aspects,
 				final AmplifierMethod amplifierMethod) {
 			Assertion.check()
+					.isNotNull(intf)
 					.isNotNull(method)
 					.isNotNull(aspects)
 					.isNotNull(amplifierMethod);
 			//-----
+			this.intf = intf;
 			this.method = method;
 			this.aspects = aspects;
 			this.proxyMethod = amplifierMethod;
@@ -141,6 +147,11 @@ final class AmplifierFactory {
 		@Override
 		public Method getMethod() {
 			return method;
+		}
+
+		@Override
+		public Class<?> getTargetClass() {
+			return intf;
 		}
 	}
 }
