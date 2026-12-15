@@ -17,6 +17,8 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 - [Core] Add AspectMethodInvocation.getTargetClass : the class of the called component, an aspect can read the annotations of this class
 - [Core] Fix typos in the German messages of the LocaleManager tests
 - [Core] Daemons : the cleanup of the ThreadLocals after each execution is removed : since JDK 17 it did nothing (the reflection on Thread.threadLocals is refused without --add-opens java.base/java.lang)
+- Update libs
+  - junit-jupiter-api / junit-jupiter-engine 5.14.4 -> 5.14.5 (tests)
 
 more to come :)
 
