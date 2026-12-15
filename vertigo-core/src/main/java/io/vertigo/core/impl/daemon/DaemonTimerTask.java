@@ -17,23 +17,16 @@
  */
 package io.vertigo.core.impl.daemon;
 
-import java.lang.reflect.Field;
-
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
 import io.vertigo.core.daemon.Daemon;
 import io.vertigo.core.lang.Assertion;
 
 /**
  * Scheduled task wrapper for daemon execution.
- * Handles lifecycle events and cleanup between runs.
+ * Handles lifecycle events.
  *
  * @author mlaroche, pchretien, npiedeloup
  */
 final class DaemonTimerTask implements Runnable {
-	private static final Logger LOG = LogManager.getLogger(DaemonTimerTask.class);
-
 	private final Daemon daemon;
 	private final DaemonListener daemonListener;
 
@@ -68,25 +61,6 @@ final class DaemonTimerTask implements Runnable {
 			// The rethrow cancels the periodic schedule by the JDK
 			daemonListener.onDead(e);
 			throw e;
-		} finally {
-			clearAllThreadLocals();
-		}
-	}
-
-	/**
-	 * Cleans up thread-local variables after execution.
-	 * Prevents memory leaks in long-running daemon threads.
-	 */
-	private static void clearAllThreadLocals() {
-		try {
-			final Field threadLocals = Thread.class.getDeclaredField("threadLocals");
-			if (threadLocals.trySetAccessible()) {
-				threadLocals.setAccessible(true);
-				threadLocals.set(Thread.currentThread(), null);
-			}
-		} catch (final Exception e) {
-			LOG.error("Can't fully clean TreadLocals, you may add --add-opens=java.base/java.lang=ALL-UNNAMED to your java cli", e);
-			//can't throw Assertion : task will be terminated; throw new AssertionError(e);
 		}
 	}
 }
