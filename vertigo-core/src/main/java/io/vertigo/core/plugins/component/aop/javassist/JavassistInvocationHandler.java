@@ -89,5 +89,11 @@ final class JavassistInvocationHandler implements MethodHandler {
 		public Method getMethod() {
 			return method;
 		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Class<?> getTargetClass() {
+			return instance.getClass();
+		}
 	}
 }

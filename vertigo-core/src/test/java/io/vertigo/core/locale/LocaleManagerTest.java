@@ -83,7 +83,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 	@Test
 	public void testMessage() {
 		assertEquals("bonjour", localeManager.getMessage(CityGuide.HELLO, Locale.FRANCE));
-		assertEquals("guten tag", localeManager.getMessage(CityGuide.HELLO, Locale.GERMANY));
+		assertEquals("Guten Tag", localeManager.getMessage(CityGuide.HELLO, Locale.GERMANY));
 		assertEquals("hello", localeManager.getMessage(CityGuide.HELLO, Locale.ENGLISH));
 	}
 
@@ -97,7 +97,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 		localeManager.registerLocaleSupplier(() -> Locale.GERMANY);
 		assertEquals(Locale.GERMANY, localeManager.getCurrentLocale());
 		final LocaleMessageText helloTxt = LocaleMessageText.of(CityGuide.HELLO);
-		assertEquals("guten tag", helloTxt.getDisplay());
+		assertEquals("Guten Tag", helloTxt.getDisplay());
 
 	}
 
@@ -124,7 +124,7 @@ public final class LocaleManagerTest extends AbstractTestCaseJU5 {
 		final LocaleMessageKey key = () -> "HELLO";
 
 		assertEquals("bonjour", localeManager.getMessage(key, Locale.FRANCE));
-		assertEquals("guten tag", localeManager.getMessage(key, Locale.GERMANY));
+		assertEquals("Guten Tag", localeManager.getMessage(key, Locale.GERMANY));
 		assertEquals("hello", localeManager.getMessage(key, Locale.ENGLISH));
 	}
 

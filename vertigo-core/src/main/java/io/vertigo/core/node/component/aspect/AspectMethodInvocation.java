@@ -35,6 +35,14 @@ public interface AspectMethodInvocation {
 	Method getMethod();
 
 	/**
+	 * The class of the component whose method is called : the implementation class of the component
+	 * (the amplified interface for an amplifier), which may differ from the declaring class of the method.
+	 *
+	 * @return class of the called component
+	 */
+	Class<?> getTargetClass();
+
+	/**
 	 *
 	 * @param args Args
 	 * @return the result of the method.
