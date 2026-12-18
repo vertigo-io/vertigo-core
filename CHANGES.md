@@ -8,6 +8,11 @@ Running 5.0.0
 
 more to come :)
 
+Running 4.6.1-SNAPSHOT - 2027-XX-XX
+----------------------
+more to come :)
+
+
 Release 4.6.0 - 2026/12/18
 ----------------------
 [Migration help](https://github.com/vertigo-io/vertigo/wiki/Vertigo-Migration-Guide#from-450-to-460)
