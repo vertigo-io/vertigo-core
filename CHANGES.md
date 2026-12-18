@@ -8,7 +8,7 @@ Running 5.0.0
 
 more to come :)
 
-Running 4.6.0-SNAPSHOT - 2027-XX-XX
+Release 4.6.0 - 2026/12/18
 ----------------------
 [Migration help](https://github.com/vertigo-io/vertigo/wiki/Vertigo-Migration-Guide#from-450-to-460)
 
@@ -19,8 +19,6 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 - [Core] Daemons : the cleanup of the ThreadLocals after each execution is removed : since JDK 17 it did nothing (the reflection on Thread.threadLocals is refused without --add-opens java.base/java.lang)
 - Update libs
   - junit-jupiter-api / junit-jupiter-engine 5.14.4 -> 6.1.3 (tests)
-
-more to come :)
 
 
 Release 4.5.0 - 2026/11/24
